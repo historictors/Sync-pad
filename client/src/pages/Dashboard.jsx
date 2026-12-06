@@ -76,7 +76,7 @@ export default function Dashboard() {
             className="shrink-0"
           >
             <Plus size={22} aria-hidden="true" />
-            <span>+ NEW DOCUMENT</span>
+            <span>NEW DOCUMENT</span>
           </Button>
         </section>
 

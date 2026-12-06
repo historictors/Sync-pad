@@ -1,0 +1,47 @@
+const mongoose = require('mongoose');
+
+const collaboratorSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ['editor', 'viewer'],
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
+const documentSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      default: 'Untitled Document',
+      trim: true,
+      maxlength: [100, 'Title cannot exceed 100 characters'],
+    },
+    content: {
+      type: mongoose.Schema.Types.Mixed,
+      default: () => ({ ops: [] }),
+    },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    collaborators: {
+      type: [collaboratorSchema],
+      default: [],
+    },
+  },
+  {
+    timestamps: true,
+    minimize: false,
+  }
+);
+
+module.exports = mongoose.model('Document', documentSchema);

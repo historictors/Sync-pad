@@ -31,7 +31,7 @@ export default function Navbar() {
               <span className="font-label text-label-lg uppercase">{user.name}</span>
             </div>
 
-            <Button variant="danger" size="sm" onClick={handleLogout} className="px-4 py-2 text-label-lg">
+            <Button variant="danger" size="md" onClick={handleLogout} className="px-4 py-2">
               <LogOut size={18} aria-hidden="true" />
               <span>Logout</span>
             </Button>
