@@ -1,0 +1,377 @@
+@import "tailwindcss";
+@import "quill/dist/quill.snow.css";
+
+@theme {
+  --color-primary: #FFDE59;
+  --color-on-primary: #000000;
+  --color-secondary: #4D96FF;
+  --color-on-secondary: #000000;
+  --color-accent: #FF90E8;
+  --color-on-accent: #000000;
+  --color-success: #6BCB77;
+  --color-on-success: #000000;
+  --color-danger: #FF6B6B;
+  --color-on-danger: #000000;
+  --color-warning: #FFA94D;
+  --color-on-warning: #000000;
+  --color-viewer: #C9B6FF;
+  --color-on-viewer: #000000;
+  --color-border: #000000;
+  --color-muted: #EAE4CE;
+  --color-on-muted: #333027;
+  --color-light-background: #FFFBEA;
+  --color-light-on-background: #000000;
+  --color-light-surface: #FFFFFF;
+  --color-light-on-surface: #000000;
+  --color-light-surface-alt: #F7F0E1;
+  --color-light-on-surface-alt: #1E1B13;
+  --color-light-outline: #000000;
+  --color-light-on-outline: #FFFFFF;
+
+  --font-display: "Space Grotesk", sans-serif;
+  --font-headline: "Space Grotesk", sans-serif;
+  --font-title: "Space Grotesk", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-label: "Space Grotesk", sans-serif;
+  --font-mono: "Space Mono", monospace;
+
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 60px;
+  --text-display-lg--letter-spacing: -1px;
+  --text-display-lg--font-weight: 700;
+
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.5px;
+  --text-display-lg-mobile--font-weight: 700;
+
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 42px;
+  --text-headline-lg--letter-spacing: -0.5px;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.25px;
+  --text-headline-lg-mobile--font-weight: 700;
+
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 30px;
+  --text-headline-md--letter-spacing: 0px;
+  --text-headline-md--font-weight: 700;
+
+  --text-title-md: 18px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: 0.25px;
+  --text-title-md--font-weight: 700;
+
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-label-lg: 15px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.75px;
+  --text-label-lg--font-weight: 700;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.75px;
+  --text-label-sm--font-weight: 700;
+
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 22px;
+  --text-mono-md--letter-spacing: 0px;
+  --text-mono-md--font-weight: 400;
+
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-full: 9999px;
+
+  --shadow-card: 6px 6px 0 #000000;
+  --shadow-control: 4px 4px 0 #000000;
+  --shadow-control-hover: 2px 2px 0 #000000;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-light-background);
+    color: var(--color-light-on-background);
+    font-family: var(--font-body);
+    font-size: 16px;
+  }
+
+  button,
+  a,
+  select,
+  input {
+    font-family: inherit;
+  }
+}
+
+/* Neo-Brutalism Quill Snow Theme Overrides */
+.syncpad-quill-wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow {
+  background-color: #ffffff;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 #000000;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-label);
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-formats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  background-color: #ffffff;
+  color: #000000;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 100ms ease-out;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button:hover {
+  background-color: #FFDE59;
+  color: #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button.ql-active {
+  background-color: #FFDE59;
+  color: #000000;
+  box-shadow: 2px 2px 0 #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button .ql-stroke,
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker-label .ql-stroke {
+  stroke: #000000;
+  stroke-width: 2.2;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button .ql-fill,
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker-label .ql-fill {
+  fill: #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button.ql-active .ql-stroke,
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button:hover .ql-stroke {
+  stroke: #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button.ql-active .ql-fill,
+.syncpad-quill-wrapper .ql-toolbar.ql-snow button:hover .ql-fill {
+  fill: #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker.ql-header {
+  height: 36px;
+  width: 145px;
+  background-color: #ffffff;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.75px;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label {
+  border: none;
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  color: #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label:hover,
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker.ql-header.ql-expanded .ql-picker-label {
+  color: #000000;
+  background-color: #FFDE59;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker-options {
+  background-color: #ffffff;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 #000000;
+  padding: 4px;
+  margin-top: 6px;
+  z-index: 30;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker-item {
+  border-radius: 2px;
+  padding: 6px 10px;
+  color: #000000;
+}
+
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker-item:hover,
+.syncpad-quill-wrapper .ql-toolbar.ql-snow .ql-picker-item.ql-selected {
+  background-color: #FFDE59;
+  color: #000000;
+}
+
+.syncpad-quill-wrapper .ql-container.ql-snow {
+  background-color: #ffffff;
+  color: #000000;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 #000000;
+  margin-top: 24px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 28px;
+  max-width: 56rem;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  min-height: 520px;
+}
+
+.syncpad-quill-wrapper .ql-editor {
+  padding: 32px;
+  min-height: 520px;
+  color: #000000;
+}
+
+@media (min-width: 640px) {
+  .syncpad-quill-wrapper .ql-editor {
+    padding: 48px;
+  }
+}
+
+.syncpad-quill-wrapper .ql-editor.ql-blank::before {
+  color: #6B6552;
+  font-style: normal;
+  left: 32px;
+}
+
+@media (min-width: 640px) {
+  .syncpad-quill-wrapper .ql-editor.ql-blank::before {
+    left: 48px;
+  }
+}
+
+.syncpad-quill-wrapper .ql-editor h1,
+.syncpad-quill-wrapper .ql-editor h2,
+.syncpad-quill-wrapper .ql-editor h3 {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  margin-top: 8px;
+}
+
+.syncpad-quill-wrapper .ql-editor h1 {
+  font-size: 32px;
+  line-height: 38px;
+}
+
+.syncpad-quill-wrapper .ql-editor h2 {
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.syncpad-quill-wrapper .ql-editor h3 {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.syncpad-quill-wrapper .ql-editor p,
+.syncpad-quill-wrapper .ql-editor ul,
+.syncpad-quill-wrapper .ql-editor ol {
+  margin-bottom: 12px;
+}
+
+.syncpad-quill-wrapper .ql-editor blockquote {
+  background-color: #F7F0E1;
+  border: 3px solid #000000;
+  border-left: 6px solid #000000;
+  border-radius: 4px;
+  padding: 16px 20px;
+  margin: 16px 0;
+  color: #000000;
+}
+
+.syncpad-quill-wrapper .ql-editor pre.ql-syntax,
+.syncpad-quill-wrapper .ql-editor .ql-code-block-container {
+  background-color: #F7F0E1;
+  color: #000000;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  padding: 14px 16px;
+  margin: 16px 0;
+}
+
+.syncpad-quill-wrapper .ql-editor a {
+  color: #000000;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  background-color: #FFDE59;
+  padding: 0 3px;
+}
+
+.syncpad-quill-wrapper.is-readonly .ql-toolbar.ql-snow {
+  background-color: #EAE4CE;
+  box-shadow: none;
+  opacity: 0.6;
+  pointer-events: none;
+  user-select: none;
+}
+
+.syncpad-quill-wrapper.is-readonly .ql-toolbar.ql-snow button,
+.syncpad-quill-wrapper.is-readonly .ql-toolbar.ql-snow .ql-picker.ql-header {
+  background-color: #EAE4CE;
+  box-shadow: none;
+}
+
+.syncpad-quill-wrapper .ql-tooltip {
+  background-color: #ffffff;
+  border: 3px solid #000000;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 #000000;
+  color: #000000;
+  font-family: var(--font-body);
+  padding: 8px 12px;
+  z-index: 40;
+}
+
+.syncpad-quill-wrapper .ql-tooltip input[type="text"] {
+  border: 3px solid #000000;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
