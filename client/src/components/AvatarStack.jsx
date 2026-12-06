@@ -14,6 +14,7 @@ const AVATAR_SIZE = {
 
 export default function AvatarStack({
   users = [],
+  currentUserId,
   size = 'md',
   showOnlineDot = false,
   showTooltip = true,
@@ -26,16 +27,27 @@ export default function AvatarStack({
       className={`flex items-center ${gapCls} shrink-0`}
       aria-label={`${users.length} online collaborators`}
     >
-      {users.map((u) => (
-        <Avatar
-          key={u.userId || u._id || u.name}
-          name={u.name}
-          color={u.color}
-          size={avatarSize}
-          online={showOnlineDot}
-          tooltip={showTooltip ? `${u.name} (Online)` : undefined}
-        />
-      ))}
+      {users.map((u) => {
+        const uid = u.userId || u._id;
+        const isCurrent = Boolean(currentUserId && uid && uid.toString() === currentUserId.toString());
+        const tooltipText = showTooltip
+          ? isCurrent
+            ? `${u.name} (You)`
+            : `${u.name} (Online)`
+          : undefined;
+
+        return (
+          <Avatar
+            key={uid || u.name}
+            userId={uid}
+            name={u.name}
+            color={u.color}
+            size={avatarSize}
+            online={showOnlineDot}
+            tooltip={tooltipText}
+          />
+        );
+      })}
     </div>
   );
 }

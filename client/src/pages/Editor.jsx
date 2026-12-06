@@ -6,12 +6,13 @@ import { toast } from 'sonner';
 import AvatarStack from '../components/AvatarStack';
 import Button from '../components/Button';
 import ConnectionStatus from '../components/ConnectionStatus';
-import EmptyState from '../components/EmptyState';
+import Loader from '../components/Loader';
 import RoleBadge from '../components/RoleBadge';
 import SaveStatus from '../components/SaveStatus';
 import ShareModal from '../components/ShareModal';
-import { useDocuments } from '../context/DocumentsContext';
-import { MOCK_ONLINE_USERS } from '../data/sampleData';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+import { connectSocket } from '../services/socket';
 
 const TOOLBAR_OPTIONS = [
   [{ header: [1, 2, 3, false] }],
@@ -25,41 +26,160 @@ const TOOLBAR_OPTIONS = [
 export default function Editor() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const {
-    getDocumentById,
-    updateDocumentTitle,
-    updateDocumentContent,
-    addCollaborator,
-    updateCollaboratorRole,
-    removeCollaborator,
-  } = useDocuments();
+  const { user } = useAuth();
 
-  const doc = getDocumentById(id);
-
-  const [title, setTitle] = useState(doc?.title || 'Untitled Document');
+  const [loading, setLoading] = useState(true);
+  const [title, setTitle] = useState('Untitled Document');
+  const [role, setRole] = useState('viewer');
+  const [docMeta, setDocMeta] = useState(null);
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const [saveStatus, setSaveStatus] = useState('saved');
-  const [isShareOpen, setIsShareOpen] = useState(false);
-
-  // TODO: Remove temporary role switcher and offline simulator once backend integration is complete.
-  const [previewRole, setPreviewRole] = useState(doc?.role || 'owner');
   const [isConnected, setIsConnected] = useState(true);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   const editorHostRef = useRef(null);
   const quillRef = useRef(null);
+  const socketRef = useRef(null);
+  const roleRef = useRef('viewer');
+  const initialContentRef = useRef({ ops: [] });
+  const lastSavedTitleRef = useRef('Untitled Document');
+  const hasUnsavedChangesRef = useRef(false);
   const saveTimerRef = useRef(null);
   const titleTimerRef = useRef(null);
 
-  // Sync local title and role when switching documents
+  // Fetch document metadata (owner + collaborators) for ShareModal
   useEffect(() => {
-    if (doc) {
-      setTitle(doc.title);
-      setPreviewRole(doc.role);
+    let active = true;
+    async function loadMeta() {
+      try {
+        const res = await api.get(`/documents/${id}`);
+        if (active) {
+          setDocMeta(res.data.data);
+        }
+      } catch (_err) {
+        // Access errors are handled via join-document acknowledgement below
+      }
     }
-  }, [doc?._id]);
+    loadMeta();
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
-  // Initialize Quill directly via useRef and useEffect
+  // Connect Socket.IO, join room, sync changes, presence, and connection status
   useEffect(() => {
-    if (!doc || !editorHostRef.current) return;
+    const socket = connectSocket();
+    if (!socket) {
+      navigate('/login', { replace: true });
+      return undefined;
+    }
+
+    socketRef.current = socket;
+    let active = true;
+
+    const joinRoom = () => {
+      socket.emit('join-document', id, (ack) => {
+        if (!active) return;
+        if (!ack?.ok) {
+          toast.error(ack?.message || 'No access');
+          navigate('/', { replace: true });
+          return;
+        }
+
+        const nextTitle = ack.title || 'Untitled Document';
+        setTitle(nextTitle);
+        lastSavedTitleRef.current = nextTitle;
+        setRole(ack.role);
+        roleRef.current = ack.role;
+        initialContentRef.current = ack.content || { ops: [] };
+        hasUnsavedChangesRef.current = false;
+        setSaveStatus('saved');
+        setLoading(false);
+
+        if (quillRef.current) {
+          quillRef.current.setContents(initialContentRef.current, 'silent');
+          if (ack.role === 'viewer') {
+            quillRef.current.disable();
+          } else {
+            quillRef.current.enable();
+          }
+        }
+      });
+    };
+
+    const handleConnect = () => {
+      setIsConnected(true);
+      joinRoom();
+    };
+
+    const handleDisconnect = () => {
+      setIsConnected(false);
+    };
+
+    const handleConnectError = () => {
+      setIsConnected(false);
+    };
+
+    const handleReceiveChanges = (delta) => {
+      quillRef.current?.updateContents(delta, 'api');
+    };
+
+    const handleTitleUpdated = (nextTitle) => {
+      setTitle(nextTitle);
+      lastSavedTitleRef.current = nextTitle;
+      setDocMeta((prev) => (prev ? { ...prev, title: nextTitle } : prev));
+    };
+
+    const handlePresence = (users) => {
+      setOnlineUsers(Array.isArray(users) ? users : []);
+    };
+
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+    socket.on('connect_error', handleConnectError);
+    socket.on('receive-changes', handleReceiveChanges);
+    socket.on('title-updated', handleTitleUpdated);
+    socket.on('presence', handlePresence);
+
+    if (socket.connected) {
+      setIsConnected(true);
+      joinRoom();
+    } else {
+      setIsConnected(false);
+    }
+
+    return () => {
+      active = false;
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (titleTimerRef.current) {
+        clearTimeout(titleTimerRef.current);
+        titleTimerRef.current = null;
+      }
+      if (
+        hasUnsavedChangesRef.current &&
+        quillRef.current &&
+        roleRef.current !== 'viewer'
+      ) {
+        socket.emit('save-document', quillRef.current.getContents());
+        hasUnsavedChangesRef.current = false;
+      }
+      socket.emit('leave-document');
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      socket.off('connect_error', handleConnectError);
+      socket.off('receive-changes', handleReceiveChanges);
+      socket.off('title-updated', handleTitleUpdated);
+      socket.off('presence', handlePresence);
+      socketRef.current = null;
+    };
+  }, [id, navigate]);
+
+  // Initialize Quill directly with useRef and useEffect after document loads
+  useEffect(() => {
+    if (loading || !editorHostRef.current) return;
 
     const host = editorHostRef.current;
     host.innerHTML = '';
@@ -75,26 +195,31 @@ export default function Editor() {
       },
     });
 
-    if (doc.content) {
-      quill.setContents(doc.content, 'silent');
-    }
-
-    if (previewRole === 'viewer') {
+    quill.setContents(initialContentRef.current || { ops: [] }, 'silent');
+    if (roleRef.current === 'viewer') {
       quill.disable();
     } else {
       quill.enable();
     }
 
-    const handleTextChange = (_delta, _oldDelta, source) => {
+    const handleTextChange = (delta, _oldDelta, source) => {
       if (source !== 'user') return;
+      if (roleRef.current === 'viewer') return;
+
+      socketRef.current?.emit('send-changes', delta);
+      hasUnsavedChangesRef.current = true;
       setSaveStatus('saving');
+
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
       saveTimerRef.current = setTimeout(() => {
-        updateDocumentContent(doc._id, quill.getContents());
-        setSaveStatus('saved');
-      }, 750);
+        if (quillRef.current && roleRef.current !== 'viewer') {
+          socketRef.current?.emit('save-document', quillRef.current.getContents());
+          hasUnsavedChangesRef.current = false;
+          setSaveStatus('saved');
+        }
+      }, 1500);
     };
 
     quill.on('text-change', handleTextChange);
@@ -102,71 +227,119 @@ export default function Editor() {
 
     return () => {
       quill.off('text-change', handleTextChange);
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      if (titleTimerRef.current) clearTimeout(titleTimerRef.current);
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
       quillRef.current = null;
       host.innerHTML = '';
     };
-  }, [doc?._id]);
+  }, [loading, id]);
 
-  // Toggle Quill enabled/disabled when temporary role switcher changes
+  // Keep Quill enabled/disabled in sync with role
   useEffect(() => {
     if (!quillRef.current) return;
-    if (previewRole === 'viewer') {
+    if (role === 'viewer') {
       quillRef.current.disable();
     } else {
       quillRef.current.enable();
     }
-  }, [previewRole]);
+  }, [role]);
 
-  if (!doc) {
-    return (
-      <div className="min-h-screen bg-light-background flex items-center justify-center p-6">
-        <EmptyState
-          title="DOCUMENT NOT FOUND"
-          description="This document does not exist or may have been deleted."
-          actionLabel="BACK TO DASHBOARD"
-          onAction={() => navigate('/')}
-          iconBg="bg-danger"
-        />
-      </div>
-    );
-  }
+  const commitTitle = (rawValue) => {
+    const trimmed = (rawValue || '').trim();
+    if (!trimmed) {
+      setTitle(lastSavedTitleRef.current);
+      return;
+    }
+    const bounded = trimmed.slice(0, 100);
+    setTitle(bounded);
+    if (bounded === lastSavedTitleRef.current) return;
 
-  const isViewer = previewRole === 'viewer';
-  const isOwner = previewRole === 'owner';
+    lastSavedTitleRef.current = bounded;
+    socketRef.current?.emit('title-change', bounded);
+    setDocMeta((prev) => (prev ? { ...prev, title: bounded } : prev));
+  };
 
   const handleTitleChange = (e) => {
-    const nextTitle = e.target.value;
-    setTitle(nextTitle);
-    setSaveStatus('saving');
+    const nextValue = e.target.value;
+    setTitle(nextValue);
 
     if (titleTimerRef.current) {
       clearTimeout(titleTimerRef.current);
     }
-    titleTimerRef.current = setTimeout(() => {
-      updateDocumentTitle(doc._id, nextTitle);
-      setSaveStatus('saved');
-    }, 600);
-  };
-
-  const handleAddCollaborator = (docId, email, role) => {
-    const result = addCollaborator(docId, email, role);
-    if (result.ok) {
-      toast.success(`Shared with ${result.user.name} as ${role}`);
+    const trimmed = nextValue.trim();
+    if (trimmed) {
+      titleTimerRef.current = setTimeout(() => {
+        commitTitle(nextValue);
+      }, 600);
     }
-    return result;
   };
 
-  const handleUpdateRole = (docId, userId, nextRole) => {
-    updateCollaboratorRole(docId, userId, nextRole);
-    toast.success(`Updated role to ${nextRole}`);
+  const handleTitleBlur = () => {
+    if (titleTimerRef.current) {
+      clearTimeout(titleTimerRef.current);
+      titleTimerRef.current = null;
+    }
+    commitTitle(title);
   };
 
-  const handleRemoveCollaborator = (docId, userId) => {
-    removeCollaborator(docId, userId);
-    toast.success('Removed collaborator');
+  const handleTitleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.currentTarget.blur();
+    }
   };
+
+  const handleAddCollaborator = async (docId, email, collabRole) => {
+    try {
+      const res = await api.post(`/documents/${docId}/collaborators`, {
+        email: email.trim().toLowerCase(),
+        role: collabRole,
+      });
+      setDocMeta((prev) => (prev ? { ...prev, collaborators: res.data.data } : prev));
+      toast.success('Collaborator added');
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err.response?.data?.message || 'Unable to add collaborator',
+      };
+    }
+  };
+
+  const handleUpdateRole = async (docId, userId, nextRole) => {
+    try {
+      const res = await api.put(`/documents/${docId}/collaborators/${userId}`, {
+        role: nextRole,
+      });
+      setDocMeta((prev) => (prev ? { ...prev, collaborators: res.data.data } : prev));
+      toast.success(`Updated role to ${nextRole}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update role');
+    }
+  };
+
+  const handleRemoveCollaborator = async (docId, userId) => {
+    try {
+      const res = await api.delete(`/documents/${docId}/collaborators/${userId}`);
+      setDocMeta((prev) => (prev ? { ...prev, collaborators: res.data.data } : prev));
+      toast.success('Removed collaborator');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to remove collaborator');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-light-background flex items-center justify-center">
+        <Loader message="Loading..." subtitle="Connecting to live document." />
+      </div>
+    );
+  }
+
+  const isViewer = role === 'viewer';
+  const isOwner = role === 'owner';
 
   return (
     <div className="min-h-screen flex flex-col bg-light-background text-light-on-background">
@@ -208,12 +381,14 @@ export default function Editor() {
                   value={title}
                   maxLength={100}
                   onChange={handleTitleChange}
+                  onBlur={handleTitleBlur}
+                  onKeyDown={handleTitleKeyDown}
                   className="w-full bg-light-surface text-light-on-surface font-title text-title-md px-3.5 py-2 rounded border-[3px] border-border shadow-[4px_4px_0_#000] focus:outline-none focus:bg-light-surface-alt"
                 />
               </label>
             )}
 
-            <RoleBadge role={previewRole} className="px-3 py-1" />
+            <RoleBadge role={role} className="px-3 py-1" />
 
             {!isViewer && <SaveStatus status={saveStatus} />}
             <ConnectionStatus isConnected={isConnected} />
@@ -221,7 +396,13 @@ export default function Editor() {
 
           {/* Right: Presence AvatarStack + Blue Share Button (Owner only) */}
           <div className="flex items-center gap-4 shrink-0">
-            <AvatarStack users={MOCK_ONLINE_USERS} size="md" showOnlineDot showTooltip />
+            <AvatarStack
+              users={onlineUsers}
+              currentUserId={user?._id}
+              size="md"
+              showOnlineDot
+              showTooltip
+            />
 
             {isOwner && (
               <Button variant="blue" onClick={() => setIsShareOpen(true)}>
@@ -229,36 +410,6 @@ export default function Editor() {
                 <span>SHARE</span>
               </Button>
             )}
-          </div>
-        </div>
-
-        {/* TODO: Remove temporary demo role switcher & connection preview bar in backend integration step */}
-        <div className="bg-light-surface-alt border-t-[3px] border-border px-4 sm:px-6 py-2">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-label-sm font-label uppercase">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-on-muted">Demo Role Preview:</span>
-              {['owner', 'editor', 'viewer'].map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setPreviewRole(r)}
-                  className={`px-2.5 py-1 rounded border-[2px] border-border cursor-pointer ${
-                    previewRole === r
-                      ? 'bg-primary text-on-primary shadow-[2px_2px_0_#000]'
-                      : 'bg-light-surface text-light-on-surface hover:bg-muted'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsConnected((prev) => !prev)}
-              className="px-2.5 py-1 rounded border-[2px] border-border bg-light-surface hover:bg-warning cursor-pointer"
-            >
-              {isConnected ? 'Preview Reconnecting' : 'Restore Connection'}
-            </button>
           </div>
         </div>
       </header>
@@ -271,15 +422,17 @@ export default function Editor() {
         />
       </main>
 
-      {/* Share Modal */}
-      <ShareModal
-        isOpen={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-        doc={doc}
-        onAddCollaborator={handleAddCollaborator}
-        onUpdateRole={handleUpdateRole}
-        onRemoveCollaborator={handleRemoveCollaborator}
-      />
+      {/* Share Modal (Owner only) */}
+      {isOwner && (
+        <ShareModal
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          doc={docMeta || { _id: id, title, owner: user, collaborators: [] }}
+          onAddCollaborator={handleAddCollaborator}
+          onUpdateRole={handleUpdateRole}
+          onRemoveCollaborator={handleRemoveCollaborator}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FilePlus2, Plus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -7,50 +7,89 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import DocCard from '../components/DocCard';
 import EmptyState from '../components/EmptyState';
 import Input from '../components/Input';
+import Loader from '../components/Loader';
 import Modal from '../components/Modal';
 import Navbar from '../components/Navbar';
-import { useAuth } from '../context/AuthContext';
-import { useDocuments } from '../context/DocumentsContext';
+import api from '../services/api';
 
 export default function Dashboard() {
-  const { user } = useAuth();
-  const { documents, createDocument, deleteDocument } = useDocuments();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('mine'); // 'mine' | 'shared'
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  const [documents, setDocuments] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // New Document Modal state
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
+  const [creating, setCreating] = useState(false);
 
   // Confirm Delete Dialog state
   const [docToDelete, setDocToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const filteredDocs = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return documents.filter((doc) => {
-      const matchesTab = activeTab === 'mine' ? doc.role === 'owner' : doc.role !== 'owner';
-      const matchesSearch = !query || doc.title.toLowerCase().includes(query);
-      return matchesTab && matchesSearch;
-    });
-  }, [documents, activeTab, search]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  const handleCreateDocument = (e) => {
+  const fetchDocuments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = { type: activeTab };
+      if (debouncedSearch) {
+        params.search = debouncedSearch;
+      }
+      const res = await api.get('/documents', { params });
+      setDocuments(res.data.data || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to load documents');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeTab, debouncedSearch]);
+
+  useEffect(() => {
+    fetchDocuments();
+  }, [fetchDocuments]);
+
+  const handleCreateDocument = async (e) => {
     e.preventDefault();
-    const created = createDocument(newTitle || 'Untitled Document', user);
-    setNewTitle('');
-    setIsNewModalOpen(false);
-    toast.success(`Created "${created.title}"`);
-    navigate(`/doc/${created._id}`);
+    setCreating(true);
+    try {
+      const title = newTitle.trim() || 'Untitled Document';
+      const res = await api.post('/documents', { title });
+      const created = res.data.data;
+      setNewTitle('');
+      setIsNewModalOpen(false);
+      toast.success(`Created "${created.title}"`);
+      navigate(`/doc/${created._id}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create document');
+    } finally {
+      setCreating(false);
+    }
   };
 
-  const handleConfirmDelete = () => {
-    if (!docToDelete) return;
-    const deletedTitle = docToDelete.title;
-    deleteDocument(docToDelete._id);
-    setDocToDelete(null);
-    toast.success(`Deleted "${deletedTitle}"`);
+  const handleConfirmDelete = async () => {
+    if (!docToDelete || deleting) return;
+    setDeleting(true);
+    try {
+      const deletedTitle = docToDelete.title;
+      await api.delete(`/documents/${docToDelete._id}`);
+      setDocToDelete(null);
+      toast.success(`Deleted "${deletedTitle}"`);
+      await fetchDocuments();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete document');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -115,10 +154,12 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* Document Grid or Empty State */}
-        {filteredDocs.length > 0 ? (
+        {/* Document Grid, Loader, or Empty State */}
+        {loading ? (
+          <Loader message="Loading..." subtitle="Fetching your documents." />
+        ) : documents.length > 0 ? (
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-            {filteredDocs.map((doc) => (
+            {documents.map((doc) => (
               <DocCard
                 key={doc._id}
                 doc={doc}
@@ -127,10 +168,10 @@ export default function Dashboard() {
               />
             ))}
           </section>
-        ) : search.trim() ? (
+        ) : debouncedSearch ? (
           <EmptyState
             title="NO MATCHING DOCUMENTS"
-            description={`No documents match "${search.trim()}". Try clearing your search filter.`}
+            description={`No documents match "${debouncedSearch}". Try clearing your search filter.`}
             actionLabel="CLEAR SEARCH"
             onAction={() => setSearch('')}
             iconBg="bg-primary"
@@ -138,7 +179,7 @@ export default function Dashboard() {
         ) : activeTab === 'mine' ? (
           <EmptyState
             title="NO DOCUMENTS YET"
-            description="Create your first SYNCPAD document to collaborate live with Priya, Rahul, and Sneha."
+            description="Create your first SYNCPAD document to collaborate live with your team."
             actionLabel="CREATE YOUR FIRST DOCUMENT"
             onAction={() => setIsNewModalOpen(true)}
             iconBg="bg-primary"
@@ -176,6 +217,7 @@ export default function Dashboard() {
           <footer className="flex items-center justify-end gap-3 pt-2">
             <Button
               variant="secondary"
+              disabled={creating}
               onClick={() => {
                 setIsNewModalOpen(false);
                 setNewTitle('');
@@ -183,8 +225,8 @@ export default function Dashboard() {
             >
               CANCEL
             </Button>
-            <Button type="submit" variant="primary">
-              CREATE
+            <Button type="submit" variant="primary" disabled={creating}>
+              {creating ? 'CREATING...' : 'CREATE'}
             </Button>
           </footer>
         </form>
@@ -193,9 +235,10 @@ export default function Dashboard() {
       {/* Confirm Delete Modal */}
       <ConfirmDialog
         isOpen={Boolean(docToDelete)}
-        onClose={() => setDocToDelete(null)}
+        onClose={() => !deleting && setDocToDelete(null)}
         onConfirm={handleConfirmDelete}
         itemName={docToDelete?.title}
+        confirmLabel={deleting ? 'DELETING...' : 'DELETE'}
       />
     </div>
   );

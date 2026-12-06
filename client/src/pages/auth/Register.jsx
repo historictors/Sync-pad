@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, FileEdit } from 'lucide-react';
+import { AlertCircle, ArrowRight, FileEdit } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Button from '../../components/Button';
@@ -12,6 +12,8 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -31,7 +33,7 @@ export default function Register() {
     return nextErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
@@ -40,9 +42,26 @@ export default function Register() {
     }
 
     setErrors({});
-    register({ name, email });
-    toast.success('Account created! Welcome to SYNCPAD.');
-    navigate('/');
+    setApiError('');
+    setSubmitting(true);
+    try {
+      await register({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      toast.success('Account created! Welcome to SYNCPAD.');
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Unable to create account.';
+      if (msg.toLowerCase().includes('email')) {
+        setErrors({ email: msg });
+      } else {
+        setApiError(msg);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -64,6 +83,16 @@ export default function Register() {
               Start writing live with your team in seconds.
             </p>
           </header>
+
+          {apiError && (
+            <div
+              role="alert"
+              className="bg-danger text-on-danger border-[3px] border-border rounded p-3.5 flex items-start gap-3 shadow-[4px_4px_0_#000]"
+            >
+              <AlertCircle size={20} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="font-body text-body-md">{apiError}</p>
+            </div>
+          )}
 
           <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
             <Input
@@ -114,8 +143,8 @@ export default function Register() {
               }
             />
 
-            <Button type="submit" variant="primary" size="lg" className="w-full">
-              <span>CREATE ACCOUNT</span>
+            <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
+              <span>{submitting ? 'CREATING...' : 'CREATE ACCOUNT'}</span>
               <ArrowRight size={20} aria-hidden="true" />
             </Button>
           </form>

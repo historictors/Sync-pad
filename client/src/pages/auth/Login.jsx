@@ -1,33 +1,46 @@
 import { useState } from 'react';
 import { AlertCircle, ArrowRight, FileEdit, Navigation } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
 import { useAuth } from '../../context/AuthContext';
 
 export default function Login() {
-  const [email, setEmail] = useState('arjun@syncpad.io');
-  const [password, setPassword] = useState('secretpass123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from?.pathname || '/';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmedEmail = email.trim().toLowerCase();
 
-    if (!trimmedEmail || !trimmedEmail.includes('@') || password.length < 6) {
-      setError('Invalid email or password. Double-check your credentials and try again.');
+    if (!trimmedEmail || !trimmedEmail.includes('@') || !password) {
+      setError('Please enter your email and password.');
       return;
     }
 
     setError('');
-    login({ email: trimmedEmail });
-    toast.success('Welcome back to SYNCPAD!');
-    navigate('/');
+    setSubmitting(true);
+    try {
+      await login({ email: trimmedEmail, password });
+      toast.success('Welcome back to SYNCPAD!');
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        'Invalid email or password. Double-check your credentials and try again.';
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -45,10 +58,9 @@ export default function Login() {
           <p className="font-headline text-headline-md uppercase">WRITE TOGETHER. LIVE.</p>
         </header>
 
-        {/* Chunky Neo-Brutalist Illustration: Two Overlapping Document Sheets + Cursors & Avatars */}
+        {/* Chunky Neo-Brutalist Illustration */}
         <div className="relative py-6 flex items-center justify-center">
           <div className="relative w-full max-w-md h-72">
-            {/* Back Document Sheet */}
             <div className="absolute top-0 left-0 w-64 sm:w-72 bg-light-surface-alt border-[3px] border-border rounded shadow-[6px_6px_0_#000] p-5 flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div className="h-3.5 w-28 bg-border rounded-sm" />
@@ -61,7 +73,6 @@ export default function Login() {
               <div className="h-2.5 w-3/5 bg-muted rounded-sm" />
             </div>
 
-            {/* Front Document Sheet */}
             <div className="absolute bottom-0 right-0 w-72 sm:w-80 bg-light-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] p-5 flex flex-col gap-3">
               <div className="flex items-center justify-between border-b-[3px] border-border pb-2.5">
                 <span className="font-label text-label-sm uppercase">Hackathon Plan</span>
@@ -141,7 +152,10 @@ export default function Login() {
               label="Email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError('');
+              }}
               placeholder="you@syncpad.io"
               required
             />
@@ -151,7 +165,10 @@ export default function Login() {
               label="Password"
               type={showPassword ? 'text' : 'password'}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError('');
+              }}
               placeholder="Enter your password"
               required
               rightElement={
@@ -165,8 +182,8 @@ export default function Login() {
               }
             />
 
-            <Button type="submit" variant="primary" size="lg" className="w-full">
-              <span>LOGIN</span>
+            <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
+              <span>{submitting ? 'LOGGING IN...' : 'LOGIN'}</span>
               <ArrowRight size={20} aria-hidden="true" />
             </Button>
           </form>

@@ -1,40 +1,78 @@
-import { createContext, useContext, useState } from 'react';
-import { MOCK_USER } from '../data/sampleData';
+import { createContext, useContext, useEffect, useState } from 'react';
+import api, { TOKEN_KEY } from '../services/api';
+import { disconnectSocket } from '../services/socket';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // Temporary mock user for frontend-only demo phase
-  const [user, setUser] = useState(MOCK_USER);
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
 
-  const login = (credentials) => {
-    const displayName = credentials?.email
-      ? credentials.email.split('@')[0].replace(/^\w/, (c) => c.toUpperCase())
-      : MOCK_USER.name;
+  useEffect(() => {
+    let active = true;
 
-    setUser({
-      _id: MOCK_USER._id,
-      name: displayName || MOCK_USER.name,
-      email: credentials?.email || MOCK_USER.email,
-      color: MOCK_USER.color,
-    });
+    async function restoreSession() {
+      const storedToken = localStorage.getItem(TOKEN_KEY);
+      if (!storedToken) {
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const res = await api.get('/auth/me');
+        if (active) {
+          setUser(res.data.data.user);
+        }
+      } catch (_err) {
+        localStorage.removeItem(TOKEN_KEY);
+        if (active) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = async ({ email, password }) => {
+    const res = await api.post('/auth/login', { email, password });
+    const { token: nextToken, user: nextUser } = res.data.data;
+    localStorage.setItem(TOKEN_KEY, nextToken);
+    setToken(nextToken);
+    setUser(nextUser);
+    return nextUser;
   };
 
-  const register = ({ name, email }) => {
-    setUser({
-      _id: MOCK_USER._id,
-      name: name?.trim() || MOCK_USER.name,
-      email: email?.trim().toLowerCase() || MOCK_USER.email,
-      color: MOCK_USER.color,
-    });
+  const register = async ({ name, email, password }) => {
+    const res = await api.post('/auth/register', { name, email, password });
+    const { token: nextToken, user: nextUser } = res.data.data;
+    localStorage.setItem(TOKEN_KEY, nextToken);
+    setToken(nextToken);
+    setUser(nextUser);
+    return nextUser;
   };
 
   const logout = () => {
+    disconnectSocket();
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ token, user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

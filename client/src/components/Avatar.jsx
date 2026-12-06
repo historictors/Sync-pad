@@ -8,13 +8,17 @@ const SIZE_MAP = {
   xl: 'w-12 h-12 text-title-md border-[3px]',
 };
 
-function pickColor(name = '') {
-  const code = name.charCodeAt(0) || 0;
-  return PALETTE[code % PALETTE.length];
+function pickColor(seed = '') {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return PALETTE[hash % PALETTE.length];
 }
 
 export default function Avatar({
   name = 'U',
+  userId,
   color,
   size = 'md',
   online = false,
@@ -22,7 +26,7 @@ export default function Avatar({
   className = '',
 }) {
   const initial = (name || 'U').trim().charAt(0).toUpperCase() || 'U';
-  const bgClass = color || pickColor(name);
+  const bgClass = color || pickColor(String(userId || name));
   const sizeClass = SIZE_MAP[size] || SIZE_MAP.md;
 
   return (

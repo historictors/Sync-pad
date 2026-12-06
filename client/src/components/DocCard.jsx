@@ -1,9 +1,28 @@
 import { Trash2, Users } from 'lucide-react';
 import RoleBadge from './RoleBadge';
 
+function formatEditedTime(dateInput) {
+  if (!dateInput) return 'Edited recently';
+  const diffMs = Date.now() - new Date(dateInput).getTime();
+  if (Number.isNaN(diffMs) || diffMs < 60 * 1000) return 'Edited just now';
+
+  const mins = Math.floor(diffMs / (60 * 1000));
+  if (mins < 60) return `Edited ${mins} ${mins === 1 ? 'min' : 'mins'} ago`;
+
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `Edited ${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'Edited yesterday';
+  if (days < 7) return `Edited ${days} days ago`;
+
+  const weeks = Math.floor(days / 7);
+  return `Edited ${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`;
+}
+
 export default function DocCard({ doc, onOpen, onDelete }) {
   const isOwner = doc.role === 'owner';
-  const totalPeople = 1 + (doc.collaborators?.length || 0);
+  const totalPeople = 1 + (doc.collaboratorCount ?? doc.collaborators?.length ?? 0);
 
   return (
     <article
@@ -43,7 +62,7 @@ export default function DocCard({ doc, onOpen, onDelete }) {
       <footer className="flex items-center justify-between gap-2 pt-3 border-t-[3px] border-border">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-label text-label-sm text-light-on-surface-alt tabular-nums">
-            {doc.updatedAtLabel || 'Edited recently'}
+            {formatEditedTime(doc.updatedAt)}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border-[2px] border-border bg-light-background font-label text-label-sm tabular-nums">
             <Users size={14} aria-hidden="true" />
