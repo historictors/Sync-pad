@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYNCPAD — Share Document Modal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFDE59',
+        'on-primary': '#000000',
+        'secondary': '#4D96FF',
+        'on-secondary': '#000000',
+        'accent': '#FF90E8',
+        'on-accent': '#000000',
+        'success': '#6BCB77',
+        'on-success': '#000000',
+        'danger': '#FF6B6B',
+        'on-danger': '#000000',
+        'warning': '#FFA94D',
+        'on-warning': '#000000',
+        'viewer': '#C9B6FF',
+        'on-viewer': '#000000',
+        'border': '#000000',
+        'muted': '#EAE4CE',
+        'on-muted': '#333027',
+        'light-background': '#FFFBEA',
+        'light-on-background': '#000000',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#000000',
+        'light-surface-alt': '#F7F0E1',
+        'light-on-surface-alt': '#1E1B13',
+        'light-outline': '#000000',
+        'light-on-outline': '#FFFFFF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '4px',
+        'lg': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Space Grotesk"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'modal-enter': '150ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[1024px] flex items-center justify-center p-4 sm:p-8" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Modal Container -->
+  <section role="dialog" aria-labelledby="share-modal-title" class="w-full max-w-2xl bg-light-surface text-light-on-surface rounded border-[3px] border-border shadow-[6px_6px_0_#000] p-6 sm:p-8 flex flex-col gap-6">
+    <header class="flex items-center justify-between gap-4 border-b-[3px] border-border pb-4">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-10 h-10 bg-secondary text-on-secondary rounded border-[3px] border-border">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group_add</span>
+        </span>
+        <div>
+          <h1 id="share-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">SHARE DOCUMENT</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt">Project Report Draft</p>
+        </div>
+      </div>
+      <button type="button" aria-label="Close modal" class="inline-flex items-center justify-center w-9 h-9 bg-light-surface rounded border-[3px] border-border hover:bg-muted">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </header>
+
+    <!-- Add Collaborator Form -->
+    <form class="flex flex-col gap-3" onsubmit="return false;">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <label class="flex-1">
+          <span class="sr-only">Collaborator email</span>
+          <input type="email" value="unknown@team.io" placeholder="Enter teammate&#39;s email..." aria-invalid="true" class="w-full bg-light-surface text-light-on-surface font-body text-body-md px-4 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] placeholder:text-on-muted focus:ring-0 focus:border-border">
+        </label>
+        <div class="sm:w-36">
+          <select aria-label="Role" class="w-full bg-light-surface text-light-on-surface font-label text-label-lg uppercase px-3 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] focus:ring-0 focus:border-border">
+            <option selected>Editor</option>
+            <option>Viewer</option>
+          </select>
+        </div>
+        <button type="submit" class="bg-primary text-on-primary font-label text-label-lg uppercase px-6 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000] shrink-0">ADD</button>
+      </div>
+
+      <!-- Red Error Example -->
+      <div role="alert" class="inline-flex items-center gap-2 bg-danger text-on-danger border-[3px] border-border rounded px-3.5 py-2 font-label text-label-sm">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+        <span>No user found with this email</span>
+      </div>
+    </form>
+
+    <!-- People With Access List -->
+    <section class="flex flex-col gap-3">
+      <h2 data-design-text-token="label-lg" class="font-label text-label-lg uppercase text-light-on-surface-alt">PEOPLE WITH ACCESS</h2>
+
+      <ul class="flex flex-col gap-3">
+        <!-- Owner Row -->
+        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-background border-[3px] border-border rounded p-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary border-[3px] border-border font-label text-label-lg shrink-0">A</span>
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Arjun</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">arjun@syncpad.io</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded border-[3px] border-border bg-warning text-on-warning font-label text-label-sm uppercase">Owner</span>
+        </li>
+
+        <!-- Collaborator 1: Priya -->
+        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-accent text-on-accent border-[3px] border-border font-label text-label-lg shrink-0">P</span>
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Priya</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">priya@syncpad.io</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select aria-label="Role for Priya" class="bg-secondary text-on-secondary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0 focus:border-border">
+              <option selected>Editor</option>
+              <option>Viewer</option>
+            </select>
+            <button type="button" aria-label="Remove Priya" class="inline-flex items-center justify-center px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase hover:translate-x-[1px] hover:translate-y-[1px] transition-transform duration-press">Remove</button>
+          </div>
+        </li>
+
+        <!-- Collaborator 2: Rahul -->
+        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-secondary text-on-secondary border-[3px] border-border font-label text-label-lg shrink-0">R</span>
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Rahul</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">rahul@syncpad.io</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select aria-label="Role for Rahul" class="bg-secondary text-on-secondary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0 focus:border-border">
+              <option selected>Editor</option>
+              <option>Viewer</option>
+            </select>
+            <button type="button" aria-label="Remove Rahul" class="inline-flex items-center justify-center px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase hover:translate-x-[1px] hover:translate-y-[1px] transition-transform duration-press">Remove</button>
+          </div>
+        </li>
+
+        <!-- Collaborator 3: Sneha -->
+        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-success text-on-success border-[3px] border-border font-label text-label-lg shrink-0">S</span>
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Sneha</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">sneha@syncpad.io</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select aria-label="Role for Sneha" class="bg-viewer text-on-viewer font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0 focus:border-border">
+              <option>Editor</option>
+              <option selected>Viewer</option>
+            </select>
+            <button type="button" aria-label="Remove Sneha" class="inline-flex items-center justify-center px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase hover:translate-x-[1px] hover:translate-y-[1px] transition-transform duration-press">Remove</button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <footer class="flex items-center justify-end pt-3 border-t-[3px] border-border">
+      <button type="button" class="bg-primary text-on-primary font-label text-label-lg uppercase px-6 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000]">DONE</button>
+    </footer>
+  </section>
+
+
+</body></html>

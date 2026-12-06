@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYNCPAD — Editor (Viewer Read-Only)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFDE59',
+        'on-primary': '#000000',
+        'secondary': '#4D96FF',
+        'on-secondary': '#000000',
+        'accent': '#FF90E8',
+        'on-accent': '#000000',
+        'success': '#6BCB77',
+        'on-success': '#000000',
+        'danger': '#FF6B6B',
+        'on-danger': '#000000',
+        'warning': '#FFA94D',
+        'on-warning': '#000000',
+        'viewer': '#C9B6FF',
+        'on-viewer': '#000000',
+        'border': '#000000',
+        'muted': '#EAE4CE',
+        'on-muted': '#333027',
+        'light-background': '#FFFBEA',
+        'light-on-background': '#000000',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#000000',
+        'light-surface-alt': '#F7F0E1',
+        'light-on-surface-alt': '#1E1B13',
+        'light-outline': '#000000',
+        'light-on-outline': '#FFFFFF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '4px',
+        'lg': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Space Grotesk"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'modal-enter': '150ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Full-Width Pink Read-Only Banner -->
+  <div role="status" class="w-full bg-accent text-on-accent border-b-[3px] border-border px-4 py-2.5 flex items-center justify-center gap-2 text-center">
+    <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">visibility</span>
+    <p data-design-text-token="label-lg" class="font-label text-label-lg uppercase">VIEW ONLY: You can read this document but not edit it</p>
+  </div>
+
+  <!-- Editor Top Bar (No Share Button, Plain Text Title, Viewer Badge) -->
+  <header class="bg-light-surface text-light-on-surface border-b-[3px] border-border sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+        <a href="../dashboard/Dashboard.html" class="inline-flex items-center gap-1.5 bg-light-surface text-light-on-surface font-label text-label-lg uppercase px-3.5 py-2 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000] shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg">DASHBOARD</span>
+        </a>
+
+        <!-- Plain Text Title -->
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase px-2">Study Guide: DBMS</h1>
+
+        <!-- Lavender Viewer Badge -->
+        <span data-component-id="badge-viewer" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-3 py-1 rounded border-[3px] border-border bg-viewer text-on-viewer font-label text-label-sm uppercase shrink-0">
+          <span data-design-text-token="label-sm">VIEWER</span>
+        </span>
+
+        <!-- Inset Reconnecting Orange Chip Variant -->
+        <span role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded border-[3px] border-border bg-warning text-on-warning font-label text-label-sm uppercase shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi_off</span>
+          <span data-design-text-token="label-sm">RECONNECTING...</span>
+        </span>
+      </div>
+
+      <!-- Overlapping Avatar Stack (No Share Button) -->
+      <div class="flex items-center -space-x-2 shrink-0" aria-label="2 online collaborators">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-warning text-on-warning border-[3px] border-border font-label text-label-sm uppercase">R</span>
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-secondary text-on-secondary border-[3px] border-border font-label text-label-sm uppercase">A</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col gap-6">
+    <!-- Greyed-Out Disabled Toolbar -->
+    <div role="toolbar" aria-label="Formatting options (disabled in view-only mode)" aria-disabled="true" class="bg-muted text-on-muted border-[3px] border-border rounded px-3 py-2.5 flex flex-wrap items-center gap-2 opacity-60 pointer-events-none select-none">
+      <select disabled aria-label="Heading level" class="bg-muted text-on-muted font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border">
+        <option>Heading 2</option>
+      </select>
+
+      <div class="w-1 h-6 bg-border mx-1 hidden sm:block"></div>
+
+      <button type="button" disabled aria-label="Bold" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_bold</span>
+      </button>
+      <button type="button" disabled aria-label="Italic" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_italic</span>
+      </button>
+      <button type="button" disabled aria-label="Underline" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_underlined</span>
+      </button>
+      <button type="button" disabled aria-label="Strikethrough" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_strikethrough</span>
+      </button>
+
+      <div class="w-1 h-6 bg-border mx-1 hidden sm:block"></div>
+
+      <button type="button" disabled aria-label="Numbered list" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_list_numbered</span>
+      </button>
+      <button type="button" disabled aria-label="Bullet list" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_list_bulleted</span>
+      </button>
+      <button type="button" disabled aria-label="Quote" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_quote</span>
+      </button>
+      <button type="button" disabled aria-label="Code block" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">code</span>
+      </button>
+      <button type="button" disabled aria-label="Insert link" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">link</span>
+      </button>
+      <button type="button" disabled aria-label="Clear formatting" class="inline-flex items-center justify-center w-9 h-9 bg-muted text-on-muted rounded border-[3px] border-border">
+        <span class="material-symbols-outlined text-[18px]">format_clear</span>
+      </button>
+    </div>
+
+    <!-- White Document Sheet (Read-Only) -->
+    <article class="bg-light-surface text-light-on-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] p-8 sm:p-12 flex-1 flex flex-col gap-6 max-w-4xl w-full mx-auto">
+      <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg uppercase">Normalization &amp; ACID Properties</h2>
+
+      <p data-design-text-token="body-lg" class="font-body text-body-lg text-pretty">
+        Relational database normalization organizes attributes into tables to eliminate update anomalies and reduce redundant data storage across schemas.
+      </p>
+
+      <h3 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase pt-2">Normal Forms Quick Checklist</h3>
+
+      <ul class="list-disc pl-6 flex flex-col gap-2.5 font-body text-body-lg">
+        <li><strong>1NF:</strong> Every column holds atomic values with no repeating groups.</li>
+        <li><strong>2NF:</strong> Every non-key attribute is fully functionally dependent on the primary key.</li>
+        <li><strong>3NF:</strong> No transitive dependencies exist between non-key attributes.</li>
+      </ul>
+
+      <blockquote class="bg-light-surface-alt border-l-[6px] border-[3px] border-border rounded p-5 font-body text-body-lg">
+        &#34;Always check BCNF when a table has overlapping candidate keys—it prevents subtle insertion anomalies during concurrent transactions.&#34;
+      </blockquote>
+    </article>
+  </main>
+
+
+</body></html>
