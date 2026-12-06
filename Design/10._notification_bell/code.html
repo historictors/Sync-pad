@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYNCPAD — Notification Bell</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFDE59',
+        'on-primary': '#000000',
+        'secondary': '#4D96FF',
+        'on-secondary': '#000000',
+        'accent': '#FF90E8',
+        'on-accent': '#000000',
+        'success': '#6BCB77',
+        'on-success': '#000000',
+        'danger': '#FF6B6B',
+        'on-danger': '#000000',
+        'warning': '#FFA94D',
+        'on-warning': '#000000',
+        'viewer': '#C9B6FF',
+        'on-viewer': '#000000',
+        'border': '#000000',
+        'muted': '#EAE4CE',
+        'on-muted': '#333027',
+        'light-background': '#FFFBEA',
+        'light-on-background': '#000000',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#000000',
+        'light-surface-alt': '#F7F0E1',
+        'light-on-surface-alt': '#1E1B13',
+        'light-outline': '#000000',
+        'light-on-outline': '#FFFFFF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '4px',
+        'lg': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Space Grotesk"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'modal-enter': '150ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Shared Navbar with Notification Bell & Red Unread Badge "3" -->
+  <header class="bg-light-surface text-light-on-surface border-b-[3px] border-border sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <a href="../dashboard/Dashboard.html" class="inline-flex items-center gap-2.5 bg-primary text-on-primary px-4 py-1.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_document</span>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">SYNCPAD</span>
+      </a>
+
+      <div class="flex items-center gap-4">
+        <!-- Bell Button with Red Unread Badge "3" -->
+        <button type="button" aria-label="Notifications (3 unread)" class="relative inline-flex items-center justify-center w-11 h-11 bg-primary text-on-primary rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+          <span class="material-symbols-outlined text-[22px]">notifications</span>
+          <span class="absolute -top-2 -right-2 inline-flex items-center justify-center min-w-6 h-6 px-1 bg-danger text-on-danger border-[2px] border-border rounded-full font-label text-label-sm">3</span>
+        </button>
+
+        <div class="inline-flex items-center gap-2 bg-light-background px-3 py-1.5 rounded border-[3px] border-border">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-secondary text-on-secondary border-[2px] border-border font-label text-label-sm uppercase">A</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">Arjun</span>
+        </div>
+
+        <button type="button" class="inline-flex items-center justify-center gap-1.5 bg-danger text-on-danger font-label text-label-lg uppercase px-4 py-2 rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Left Column: Open Notifications Dropdown Panel -->
+    <section class="lg:col-span-7 bg-light-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] overflow-hidden">
+      <header class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b-[3px] border-border bg-light-surface">
+        <div class="flex items-center gap-2">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">NOTIFICATIONS</h1>
+          <span class="px-2 py-0.5 bg-danger text-on-danger border-[2px] border-border rounded font-label text-label-sm">3 NEW</span>
+        </div>
+        <button type="button" class="bg-light-surface-alt text-light-on-surface font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border hover:bg-primary">MARK ALL READ</button>
+      </header>
+
+      <ul class="divide-y-[3px] divide-border">
+        <!-- Item 1 (Unread, Yellow Highlight + Dot) -->
+        <li class="bg-primary/45 px-5 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-secondary text-on-secondary border-[3px] border-border shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
+            </span>
+            <div>
+              <p data-design-text-token="body-md" class="font-body text-body-md"><strong>Priya</strong> shared &#39;Project Report Draft&#39; with you as Editor</p>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt uppercase">2 mins ago</span>
+            </div>
+          </div>
+          <span class="w-3 h-3 rounded-full bg-danger border-[2px] border-border shrink-0 mt-1.5" aria-label="Unread"></span>
+        </li>
+
+        <!-- Item 2 (Unread, Yellow Highlight + Dot) -->
+        <li class="bg-primary/45 px-5 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-accent text-on-accent border-[3px] border-border shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+            </span>
+            <div>
+              <p data-design-text-token="body-md" class="font-body text-body-md"><strong>Rahul</strong> edited &#39;Hackathon Plan&#39;</p>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt uppercase">15 mins ago</span>
+            </div>
+          </div>
+          <span class="w-3 h-3 rounded-full bg-danger border-[2px] border-border shrink-0 mt-1.5" aria-label="Unread"></span>
+        </li>
+
+        <!-- Item 3 (Unread, Yellow Highlight + Dot) -->
+        <li class="bg-primary/45 px-5 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-success text-on-success border-[3px] border-border shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+            </span>
+            <div>
+              <p data-design-text-token="body-md" class="font-body text-body-md"><strong>Sneha</strong> accepted your invite to &#39;Team Ideas&#39;</p>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt uppercase">1 hour ago</span>
+            </div>
+          </div>
+          <span class="w-3 h-3 rounded-full bg-danger border-[2px] border-border shrink-0 mt-1.5" aria-label="Unread"></span>
+        </li>
+
+        <!-- Item 4 (Read) -->
+        <li class="bg-light-surface px-5 py-4 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-viewer text-on-viewer border-[3px] border-border shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+            </span>
+            <div>
+              <p data-design-text-token="body-md" class="font-body text-body-md">Your role on &#39;Study Guide: DBMS&#39; was changed to Viewer</p>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt uppercase">3 hours ago</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- Item 5 (Read) -->
+        <li class="bg-light-surface px-5 py-4 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-warning text-on-warning border-[3px] border-border shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span>
+            </span>
+            <div>
+              <p data-design-text-token="body-md" class="font-body text-body-md"><strong>Priya</strong> turned on the Editor share link for &#39;Meeting Notes&#39;</p>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt uppercase">Yesterday</span>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Right Column: Empty State & Toast -->
+    <aside class="lg:col-span-5 flex flex-col gap-6">
+      <!-- New Notification Toast -->
+      <div role="status" class="bg-primary text-on-primary border-[3px] border-border rounded shadow-[4px_4px_0_#000] px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications_active</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">New notification</span>
+        </div>
+        <button type="button" aria-label="Dismiss toast" class="inline-flex items-center justify-center w-7 h-7 bg-light-surface rounded border-[2px] border-border">
+          <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      </div>
+
+      <!-- Empty State Card -->
+      <section class="bg-light-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] p-8 text-center flex flex-col items-center gap-4">
+        <div class="w-14 h-14 bg-muted text-on-muted rounded border-[3px] border-border flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">notifications_off</span>
+        </div>
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">NO NOTIFICATIONS YET</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt">When teammates share pads or mention you, updates will land right here.</p>
+      </section>
+    </aside>
+  </main>
+
+
+</body></html>

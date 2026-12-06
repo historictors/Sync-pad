@@ -144,6 +144,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </div>
 
+        <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 bg-light-surface text-light-on-surface rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-2 -right-2 min-w-[20px] h-[20px] px-1 inline-flex items-center justify-center rounded-full bg-danger text-on-danger border-[2px] border-border font-label text-[11px] font-bold">3</span>
+        </button>
+
         <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-2 bg-secondary text-on-secondary font-label text-label-lg uppercase px-5 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000]">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
           <span data-design-text-token="label-lg">SHARE</span>

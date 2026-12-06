@@ -105,6 +105,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </a>
 
       <div class="flex items-center gap-3">
+        <!-- Notification Bell -->
+        <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 bg-light-surface text-light-on-surface rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-2 -right-2 min-w-[20px] h-[20px] px-1 inline-flex items-center justify-center rounded-full bg-danger text-on-danger border-[2px] border-border font-label text-[11px] font-bold">3</span>
+        </button>
+
         <!-- User Name Chip -->
         <div class="inline-flex items-center gap-2 bg-light-background px-3 py-1.5 rounded border-[3px] border-border">
           <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-secondary text-on-secondary border-[2px] border-border font-label text-label-sm uppercase">A</span>

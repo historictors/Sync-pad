@@ -7,6 +7,7 @@ import AvatarStack from '../components/AvatarStack';
 import Button from '../components/Button';
 import ConnectionStatus from '../components/ConnectionStatus';
 import Loader from '../components/Loader';
+import NotificationBell from '../components/NotificationBell';
 import RoleBadge from '../components/RoleBadge';
 import SaveStatus from '../components/SaveStatus';
 import ShareModal from '../components/ShareModal';
@@ -394,8 +395,8 @@ export default function Editor() {
             <ConnectionStatus isConnected={isConnected} />
           </div>
 
-          {/* Right: Presence AvatarStack + Blue Share Button (Owner only) */}
-          <div className="flex items-center gap-4 shrink-0">
+          {/* Right: Presence AvatarStack + NotificationBell + Blue Share Button (Owner only) */}
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <AvatarStack
               users={onlineUsers}
               currentUserId={user?._id}
@@ -403,6 +404,8 @@ export default function Editor() {
               showOnlineDot
               showTooltip
             />
+
+            <NotificationBell />
 
             {isOwner && (
               <Button variant="blue" onClick={() => setIsShareOpen(true)}>

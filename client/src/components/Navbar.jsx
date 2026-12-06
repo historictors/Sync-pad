@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
 import Button from './Button';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -26,8 +27,10 @@ export default function Navbar() {
 
         {user && (
           <div className="flex items-center gap-3">
+            <NotificationBell />
+
             <div className="inline-flex items-center gap-2 bg-light-background px-3 py-1.5 rounded border-[3px] border-border">
-              <Avatar name={user.name} color={user.color || 'bg-secondary'} size="xs" />
+              <Avatar userId={user._id} name={user.name} color={user.color || 'bg-secondary'} size="xs" />
               <span className="font-label text-label-lg uppercase">{user.name}</span>
             </div>
 

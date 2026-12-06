@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SYNCPAD — Share Document Modal</title>
+  <title>SYNCPAD — Share Document (Tabbed)</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -113,106 +113,215 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </button>
     </header>
 
-    <!-- Add Collaborator Form -->
-    <form class="flex flex-col gap-3" onsubmit="return false;">
-      <div class="flex flex-col sm:flex-row gap-3">
-        <label class="flex-1">
-          <span class="sr-only">Collaborator email</span>
-          <input type="email" value="unknown@team.io" placeholder="Enter teammate&#39;s email..." aria-invalid="true" class="w-full bg-light-surface text-light-on-surface font-body text-body-md px-4 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] placeholder:text-on-muted focus:ring-0 focus:border-border">
-        </label>
-        <div class="sm:w-36">
-          <select aria-label="Role" class="w-full bg-light-surface text-light-on-surface font-label text-label-lg uppercase px-3 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] focus:ring-0 focus:border-border">
-            <option selected>Editor</option>
-            <option>Viewer</option>
-          </select>
+    <!-- Two Tabs: INVITE BY EMAIL & SHARE LINK -->
+    <div role="tablist" aria-label="Share options" class="grid grid-cols-2 gap-3">
+      <button id="tab-invite" role="tab" aria-selected="true" type="button" onclick="switchShareTab(&#39;invite&#39;)" class="bg-primary text-on-primary font-label text-label-sm sm:text-label-lg uppercase px-3 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000]">INVITE BY EMAIL</button>
+      <button id="tab-link" role="tab" aria-selected="false" type="button" onclick="switchShareTab(&#39;link&#39;)" class="bg-light-surface text-light-on-surface font-label text-label-sm sm:text-label-lg uppercase px-3 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000]">SHARE LINK</button>
+    </div>
+
+    <!-- TAB 1: INVITE BY EMAIL -->
+    <div id="panel-invite" class="flex flex-col gap-6">
+      <form class="flex flex-col gap-3" onsubmit="return false;">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <label class="flex-1">
+            <span class="sr-only">Teammate email</span>
+            <input type="email" value="rahul@gmail.com" placeholder="Enter teammate&#39;s email..." class="w-full bg-light-surface text-light-on-surface font-body text-body-md px-4 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] placeholder:text-on-muted focus:ring-0 focus:border-border">
+          </label>
+          <div class="sm:w-32">
+            <select aria-label="Invite role" class="w-full bg-light-surface text-light-on-surface font-label text-label-lg uppercase px-3 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] focus:ring-0 focus:border-border">
+              <option selected>Editor</option>
+              <option>Viewer</option>
+            </select>
+          </div>
+          <button type="submit" class="bg-primary text-on-primary font-label text-label-lg uppercase px-5 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000] shrink-0">SEND INVITE</button>
         </div>
-        <button type="submit" class="bg-primary text-on-primary font-label text-label-lg uppercase px-6 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000] shrink-0">ADD</button>
-      </div>
 
-      <!-- Red Error Example -->
-      <div role="alert" class="inline-flex items-center gap-2 bg-danger text-on-danger border-[3px] border-border rounded px-3.5 py-2 font-label text-label-sm">
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
-        <span>No user found with this email</span>
-      </div>
-    </form>
+        <!-- Green Info Example -->
+        <div role="status" class="inline-flex items-center gap-2 bg-success text-on-success border-[3px] border-border rounded px-3.5 py-2 font-label text-label-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span>Invite sent to rahul@gmail.com (no account yet)</span>
+        </div>
+      </form>
 
-    <!-- People With Access List -->
-    <section class="flex flex-col gap-3">
-      <h2 data-design-text-token="label-lg" class="font-label text-label-lg uppercase text-light-on-surface-alt">PEOPLE WITH ACCESS</h2>
-
-      <ul class="flex flex-col gap-3">
-        <!-- Owner Row -->
-        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-background border-[3px] border-border rounded p-3.5">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary border-[3px] border-border font-label text-label-lg shrink-0">A</span>
-            <div class="min-w-0">
-              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Arjun</p>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">arjun@syncpad.io</p>
+      <!-- PEOPLE WITH ACCESS -->
+      <section class="flex flex-col gap-3">
+        <h2 data-design-text-token="label-lg" class="font-label text-label-lg uppercase text-light-on-surface-alt">PEOPLE WITH ACCESS</h2>
+        <ul class="flex flex-col gap-2.5">
+          <!-- Owner Row -->
+          <li class="flex flex-wrap items-center justify-between gap-3 bg-light-background border-[3px] border-border rounded p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary border-[3px] border-border font-label text-label-sm shrink-0">A</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Arjun</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">arjun@syncpad.io</p>
+              </div>
             </div>
-          </div>
-          <span class="inline-flex items-center px-3 py-1 rounded border-[3px] border-border bg-warning text-on-warning font-label text-label-sm uppercase">Owner</span>
-        </li>
+            <span class="inline-flex items-center px-3 py-1 rounded border-[3px] border-border bg-warning text-on-warning font-label text-label-sm uppercase">Owner</span>
+          </li>
 
-        <!-- Collaborator 1: Priya -->
-        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3.5">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-accent text-on-accent border-[3px] border-border font-label text-label-lg shrink-0">P</span>
-            <div class="min-w-0">
-              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Priya</p>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">priya@syncpad.io</p>
+          <!-- Collaborator 1 -->
+          <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-accent text-on-accent border-[3px] border-border font-label text-label-sm shrink-0">P</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Priya</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">priya@syncpad.io</p>
+              </div>
             </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <select aria-label="Role for Priya" class="bg-secondary text-on-secondary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0 focus:border-border">
-              <option selected>Editor</option>
-              <option>Viewer</option>
-            </select>
-            <button type="button" aria-label="Remove Priya" class="inline-flex items-center justify-center px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase hover:translate-x-[1px] hover:translate-y-[1px] transition-transform duration-press">Remove</button>
-          </div>
-        </li>
+            <div class="flex items-center gap-2 shrink-0">
+              <select aria-label="Role for Priya" class="bg-secondary text-on-secondary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0">
+                <option selected>Editor</option>
+                <option>Viewer</option>
+              </select>
+              <button type="button" class="px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase">Remove</button>
+            </div>
+          </li>
 
-        <!-- Collaborator 2: Rahul -->
-        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3.5">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-secondary text-on-secondary border-[3px] border-border font-label text-label-lg shrink-0">R</span>
-            <div class="min-w-0">
-              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Rahul</p>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">rahul@syncpad.io</p>
+          <!-- Collaborator 2 -->
+          <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-secondary text-on-secondary border-[3px] border-border font-label text-label-sm shrink-0">R</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Rahul</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">rahul@syncpad.io</p>
+              </div>
             </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <select aria-label="Role for Rahul" class="bg-secondary text-on-secondary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0 focus:border-border">
-              <option selected>Editor</option>
-              <option>Viewer</option>
-            </select>
-            <button type="button" aria-label="Remove Rahul" class="inline-flex items-center justify-center px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase hover:translate-x-[1px] hover:translate-y-[1px] transition-transform duration-press">Remove</button>
-          </div>
-        </li>
+            <div class="flex items-center gap-2 shrink-0">
+              <select aria-label="Role for Rahul" class="bg-secondary text-on-secondary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0">
+                <option selected>Editor</option>
+                <option>Viewer</option>
+              </select>
+              <button type="button" class="px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase">Remove</button>
+            </div>
+          </li>
 
-        <!-- Collaborator 3: Sneha -->
-        <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3.5">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-success text-on-success border-[3px] border-border font-label text-label-lg shrink-0">S</span>
-            <div class="min-w-0">
-              <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Sneha</p>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">sneha@syncpad.io</p>
+          <!-- Collaborator 3 -->
+          <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface border-[3px] border-border rounded p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-success text-on-success border-[3px] border-border font-label text-label-sm shrink-0">S</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md leading-tight">Sneha</p>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt truncate">sneha@syncpad.io</p>
+              </div>
             </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <select aria-label="Role for Sneha" class="bg-viewer text-on-viewer font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0">
+                <option>Editor</option>
+                <option selected>Viewer</option>
+              </select>
+              <button type="button" class="px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase">Remove</button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- PENDING INVITES -->
+      <section class="flex flex-col gap-3">
+        <h2 data-design-text-token="label-lg" class="font-label text-label-lg uppercase text-light-on-surface-alt">PENDING INVITES</h2>
+        <ul class="flex flex-col gap-2.5">
+          <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface-alt border-[3px] border-border rounded p-3">
+            <span data-design-text-token="body-md" class="font-body text-body-md">rahul@gmail.com</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded border-[2px] border-border bg-secondary text-on-secondary font-label text-label-sm uppercase">Editor</span>
+              <span class="px-2.5 py-0.5 rounded border-[2px] border-border bg-warning text-on-warning font-label text-label-sm uppercase">PENDING</span>
+              <button type="button" class="px-3 py-1 bg-light-surface text-light-on-surface rounded border-[3px] border-border font-label text-label-sm uppercase hover:bg-danger">CANCEL</button>
+            </div>
+          </li>
+          <li class="flex flex-wrap items-center justify-between gap-3 bg-light-surface-alt border-[3px] border-border rounded p-3">
+            <span data-design-text-token="body-md" class="font-body text-body-md">neha.design@gmail.com</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded border-[2px] border-border bg-viewer text-on-viewer font-label text-label-sm uppercase">Viewer</span>
+              <span class="px-2.5 py-0.5 rounded border-[2px] border-border bg-warning text-on-warning font-label text-label-sm uppercase">PENDING</span>
+              <button type="button" class="px-3 py-1 bg-light-surface text-light-on-surface rounded border-[3px] border-border font-label text-label-sm uppercase hover:bg-danger">CANCEL</button>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- TAB 2: SHARE LINK -->
+    <div id="panel-link" class="hidden flex-col gap-5">
+      <!-- EDITOR LINK CARD (ON) -->
+      <article class="bg-secondary text-on-secondary border-[3px] border-border rounded shadow-[4px_4px_0_#000] p-5 flex flex-col gap-4">
+        <header class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit</span>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md uppercase">EDITOR LINK</h2>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <select aria-label="Role for Sneha" class="bg-viewer text-on-viewer font-label text-label-sm uppercase px-3 py-1.5 rounded border-[3px] border-border focus:ring-0 focus:border-border">
-              <option>Editor</option>
-              <option selected>Viewer</option>
-            </select>
-            <button type="button" aria-label="Remove Sneha" class="inline-flex items-center justify-center px-3 py-1.5 bg-danger text-on-danger rounded border-[3px] border-border font-label text-label-sm uppercase hover:translate-x-[1px] hover:translate-y-[1px] transition-transform duration-press">Remove</button>
+          <button type="button" aria-pressed="true" class="inline-flex items-center gap-2 bg-success text-on-success px-3 py-1 rounded border-[3px] border-border font-label text-label-sm uppercase">
+            <span>ON</span>
+          </button>
+        </header>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input type="text" readonly value="https://syncpad.io/join/ed-94x2k" aria-label="Editor link URL" class="flex-1 bg-light-surface text-light-on-surface font-mono text-mono-md px-3 py-2 rounded border-[3px] border-border">
+          <button type="button" class="bg-primary text-on-primary font-label text-label-sm uppercase px-4 py-2 rounded border-[3px] border-border shadow-[2px_2px_0_#000] shrink-0">COPY</button>
+          <button type="button" class="bg-light-surface text-light-on-surface font-label text-label-sm uppercase px-4 py-2 rounded border-[3px] border-border shadow-[2px_2px_0_#000] shrink-0">REGENERATE</button>
+        </div>
+
+        <p data-design-text-token="label-sm" class="inline-flex items-center gap-1.5 font-label text-label-sm bg-light-surface px-3 py-1.5 rounded border-[2px] border-border self-start">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+          <span>Anyone with this link can edit</span>
+        </p>
+      </article>
+
+      <!-- VIEWER LINK CARD (OFF / DISABLED STATE) -->
+      <article class="bg-viewer text-on-viewer border-[3px] border-border rounded shadow-[4px_4px_0_#000] p-5 flex flex-col gap-4">
+        <header class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">visibility</span>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md uppercase">VIEWER LINK</h2>
           </div>
-        </li>
-      </ul>
-    </section>
+          <button type="button" aria-pressed="false" class="inline-flex items-center gap-2 bg-muted text-on-muted px-3 py-1 rounded border-[3px] border-border font-label text-label-sm uppercase">
+            <span>LINK OFF</span>
+          </button>
+        </header>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 opacity-60">
+          <input type="text" readonly disabled value="LINK OFF — Toggle on to generate shareable link" aria-label="Viewer link disabled" class="flex-1 bg-muted text-on-muted font-mono text-mono-md px-3 py-2 rounded border-[3px] border-border">
+          <button type="button" disabled class="bg-muted text-on-muted font-label text-label-sm uppercase px-4 py-2 rounded border-[3px] border-border cursor-not-allowed shrink-0">COPY</button>
+          <button type="button" disabled class="bg-muted text-on-muted font-label text-label-sm uppercase px-4 py-2 rounded border-[3px] border-border cursor-not-allowed shrink-0">REGENERATE</button>
+        </div>
+
+        <p data-design-text-token="label-sm" class="inline-flex items-center gap-1.5 font-label text-label-sm bg-light-surface px-3 py-1.5 rounded border-[2px] border-border self-start">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
+          <span>Anyone with this link can view (when turned on)</span>
+        </p>
+      </article>
+    </div>
 
     <footer class="flex items-center justify-end pt-3 border-t-[3px] border-border">
       <button type="button" class="bg-primary text-on-primary font-label text-label-lg uppercase px-6 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-press hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000]">DONE</button>
     </footer>
   </section>
+
+  <script>
+    function switchShareTab(tab) {
+      const invBtn = document.getElementById('tab-invite');
+      const linkBtn = document.getElementById('tab-link');
+      const invPanel = document.getElementById('panel-invite');
+      const linkPanel = document.getElementById('panel-link');
+      if (tab === 'invite') {
+        invBtn.classList.add('bg-primary', 'text-on-primary');
+        invBtn.classList.remove('bg-light-surface', 'text-light-on-surface');
+        linkBtn.classList.remove('bg-primary', 'text-on-primary');
+        linkBtn.classList.add('bg-light-surface', 'text-light-on-surface');
+        invPanel.classList.remove('hidden');
+        invPanel.classList.add('flex');
+        linkPanel.classList.add('hidden');
+        linkPanel.classList.remove('flex');
+      } else {
+        linkBtn.classList.add('bg-primary', 'text-on-primary');
+        linkBtn.classList.remove('bg-light-surface', 'text-light-on-surface');
+        invBtn.classList.remove('bg-primary', 'text-on-primary');
+        invBtn.classList.add('bg-light-surface', 'text-light-on-surface');
+        invPanel.classList.add('hidden');
+        invPanel.classList.remove('flex');
+        linkPanel.classList.remove('hidden');
+        linkPanel.classList.add('flex');
+      }
+    }
+  </script>
 
 
 </body></html>

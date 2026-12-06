@@ -147,6 +147,9 @@ export default function Register() {
               <span>{submitting ? 'CREATING...' : 'CREATE ACCOUNT'}</span>
               <ArrowRight size={20} aria-hidden="true" />
             </Button>
+            <p className="font-body text-body-md text-light-on-surface-alt text-center">
+              We will email you a 6-digit code to verify your account.
+            </p>
           </form>
 
           <footer className="pt-4 border-t-[3px] border-border text-center">

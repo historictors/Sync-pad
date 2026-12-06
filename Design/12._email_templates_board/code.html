@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYNCPAD — Email Templates Board</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFDE59',
+        'on-primary': '#000000',
+        'secondary': '#4D96FF',
+        'on-secondary': '#000000',
+        'accent': '#FF90E8',
+        'on-accent': '#000000',
+        'success': '#6BCB77',
+        'on-success': '#000000',
+        'danger': '#FF6B6B',
+        'on-danger': '#000000',
+        'warning': '#FFA94D',
+        'on-warning': '#000000',
+        'viewer': '#C9B6FF',
+        'on-viewer': '#000000',
+        'border': '#000000',
+        'muted': '#EAE4CE',
+        'on-muted': '#333027',
+        'light-background': '#FFFBEA',
+        'light-on-background': '#000000',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#000000',
+        'light-surface-alt': '#F7F0E1',
+        'light-on-surface-alt': '#1E1B13',
+        'light-outline': '#000000',
+        'light-on-outline': '#FFFFFF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '4px',
+        'lg': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Space Grotesk"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.75px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'modal-enter': '150ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <header class="bg-light-surface text-light-on-surface border-b-[3px] border-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="inline-flex items-center gap-2.5 bg-primary text-on-primary px-4 py-1.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_document</span>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">SYNCPAD</span>
+      </div>
+      <span data-design-text-token="label-lg" class="font-label text-label-lg uppercase">EMAIL TEMPLATES BOARD</span>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
+    <!-- 1. OTP Email -->
+    <article class="bg-light-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] flex flex-col justify-between overflow-hidden">
+      <div>
+        <header class="bg-primary text-on-primary px-6 py-4 border-b-[3px] border-border flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md uppercase">SYNCPAD</span>
+          <span class="px-2.5 py-0.5 bg-light-surface text-light-on-surface border-[2px] border-border rounded font-label text-label-sm uppercase">OTP CODE</span>
+        </header>
+        <div class="p-6 flex flex-col gap-4">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">VERIFY YOUR EMAIL</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-alt">Hey Priya, use this 6-digit code to finish setting up your SYNCPAD account:</p>
+          <div class="bg-light-background border-[3px] border-border rounded shadow-[4px_4px_0_#000] py-4 px-5 text-center">
+            <span data-design-text-token="headline-lg" class="font-mono text-headline-lg-mobile font-bold tracking-widest">482910</span>
+          </div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-alt">This code expires in 10 minutes.</p>
+        </div>
+      </div>
+      <footer class="px-6 py-3 bg-light-surface-alt border-t-[3px] border-border">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt">SYNCPAD — WRITE TOGETHER. LIVE.</p>
+      </footer>
+    </article>
+
+    <!-- 2. Invitation Email -->
+    <article class="bg-light-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] flex flex-col justify-between overflow-hidden">
+      <div>
+        <header class="bg-accent text-on-accent px-6 py-4 border-b-[3px] border-border flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md uppercase">SYNCPAD</span>
+          <span class="px-2.5 py-0.5 bg-light-surface text-light-on-surface border-[2px] border-border rounded font-label text-label-sm uppercase">INVITE</span>
+        </header>
+        <div class="p-6 flex flex-col gap-4">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">YOU&#39;RE INVITED!</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md">
+            <strong>Priya</strong> invited you to edit <strong>&#39;Project Report Draft&#39;</strong> on SYNCPAD.
+          </p>
+          <div class="pt-2">
+            <a href="../editor-owner/EditorOwner.html" class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg uppercase px-5 py-3 rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+              <span>OPEN SYNCPAD</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <footer class="px-6 py-3 bg-light-surface-alt border-t-[3px] border-border">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt">SYNCPAD — WRITE TOGETHER. LIVE.</p>
+      </footer>
+    </article>
+
+    <!-- 3. Document-Shared Email -->
+    <article class="bg-light-surface border-[3px] border-border rounded shadow-[6px_6px_0_#000] flex flex-col justify-between overflow-hidden">
+      <div>
+        <header class="bg-secondary text-on-secondary px-6 py-4 border-b-[3px] border-border flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md uppercase">SYNCPAD</span>
+          <span class="px-2.5 py-0.5 bg-light-surface text-light-on-surface border-[2px] border-border rounded font-label text-label-sm uppercase">SHARED</span>
+        </header>
+        <div class="p-6 flex flex-col gap-4">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">DOCUMENT SHARED</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md">
+            <strong>Rahul</strong> shared <strong>&#39;Study Guide: DBMS&#39;</strong> with you as Viewer.
+          </p>
+          <div class="inline-flex items-center gap-2 self-start px-3 py-1 bg-viewer text-on-viewer border-[2px] border-border rounded font-label text-label-sm uppercase">
+            <span>Role: Viewer</span>
+          </div>
+          <div class="pt-2">
+            <a href="../editor-viewer/EditorViewer.html" class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg uppercase px-5 py-3 rounded border-[3px] border-border shadow-[4px_4px_0_#000]">
+              <span>OPEN DOCUMENT</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <footer class="px-6 py-3 bg-light-surface-alt border-t-[3px] border-border">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-alt">SYNCPAD — WRITE TOGETHER. LIVE.</p>
+      </footer>
+    </article>
+  </main>
+
+
+</body></html>

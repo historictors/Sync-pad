@@ -6,9 +6,18 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
+// Strip trailing slashes so pasted URLs (e.g. https://app.vercel.app/) match browser Origin headers
+const rawOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+const corsOrigin = rawOrigins.length === 1 ? rawOrigins[0] : rawOrigins;
+
+app.locals.corsOrigin = corsOrigin;
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: corsOrigin,
   })
 );
 app.use(express.json());

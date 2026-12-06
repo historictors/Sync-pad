@@ -4,9 +4,12 @@ import Loader from './components/Loader';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
+import EmailTemplates from './pages/EmailTemplates';
+import JoinViaLink from './pages/JoinViaLink';
 import NotFound from './pages/NotFound';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import VerifyEmail from './pages/auth/VerifyEmail';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -66,6 +69,10 @@ export default function App() {
               </PublicOnlyRoute>
             }
           />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/join" element={<JoinViaLink />} />
+          <Route path="/join/:token" element={<JoinViaLink />} />
+          <Route path="/email-templates" element={<EmailTemplates />} />
           <Route
             path="/"
             element={
