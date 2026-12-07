@@ -25,6 +25,15 @@ function computeDocumentStats(rawText) {
   return { wordCount, charCount, readingMinutes };
 }
 
+function formatTypingText(typingUsers) {
+  if (!typingUsers.length) return '';
+  if (typingUsers.length === 1) {
+    return `${typingUsers[0].name} is typing...`;
+  }
+  const extraCount = typingUsers.length - 1;
+  return `${typingUsers[0].name} and ${extraCount} ${extraCount === 1 ? 'other' : 'others'} are typing...`;
+}
+
 const TOOLBAR_OPTIONS = [
   [{ header: [1, 2, 3, false] }],
   ['bold', 'italic', 'underline', 'strike'],
@@ -51,11 +60,14 @@ export default function Editor() {
   const [lastEditedBy, setLastEditedBy] = useState(null);
   const [lastEditedAt, setLastEditedAt] = useState(null);
   const [, setTimeTick] = useState(0);
+  const [typingUsers, setTypingUsers] = useState([]);
 
   const editorHostRef = useRef(null);
   const quillRef = useRef(null);
   const socketRef = useRef(null);
   const roleRef = useRef('viewer');
+  const userIdRef = useRef(user?._id || null);
+  userIdRef.current = user?._id || null;
   const userNameRef = useRef(user?.name || null);
   userNameRef.current = user?.name || null;
   const initialContentRef = useRef({ ops: [] });
@@ -63,6 +75,8 @@ export default function Editor() {
   const hasUnsavedChangesRef = useRef(false);
   const saveTimerRef = useRef(null);
   const titleTimerRef = useRef(null);
+  const typingTimersRef = useRef(new Map());
+  const lastTypingEmitRef = useRef(0);
 
   // Fetch document metadata (owner + collaborators) for ShareModal
   useEffect(() => {
@@ -155,13 +169,46 @@ export default function Editor() {
     };
 
     const handlePresence = (users) => {
-      setOnlineUsers(Array.isArray(users) ? users : []);
+      const list = Array.isArray(users) ? users : [];
+      setOnlineUsers(list);
+      const onlineIds = new Set(list.map((u) => u.userId));
+      for (const [uid, timer] of typingTimersRef.current.entries()) {
+        if (!onlineIds.has(uid)) {
+          clearTimeout(timer);
+          typingTimersRef.current.delete(uid);
+        }
+      }
+      setTypingUsers((prev) => prev.filter((u) => onlineIds.has(u.userId)));
+    };
+
+    const handleUserTyping = (payload) => {
+      const { userId, name } = payload || {};
+      if (!userId || !name || userId === userIdRef.current) return;
+
+      const existingTimer = typingTimersRef.current.get(userId);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+      }
+
+      setTypingUsers((prev) => {
+        if (prev.some((u) => u.userId === userId)) {
+          return prev.map((u) => (u.userId === userId ? { userId, name } : u));
+        }
+        return [...prev, { userId, name }];
+      });
+
+      const timer = setTimeout(() => {
+        typingTimersRef.current.delete(userId);
+        setTypingUsers((prev) => prev.filter((u) => u.userId !== userId));
+      }, 2000);
+      typingTimersRef.current.set(userId, timer);
     };
 
     socket.on('connect', handleConnect);
     socket.on('receive-changes', handleReceiveChanges);
     socket.on('title-updated', handleTitleUpdated);
     socket.on('presence', handlePresence);
+    socket.on('user-typing', handleUserTyping);
 
     if (socket.connected) {
       joinRoom();
@@ -177,6 +224,12 @@ export default function Editor() {
         clearTimeout(titleTimerRef.current);
         titleTimerRef.current = null;
       }
+      for (const timer of typingTimersRef.current.values()) {
+        clearTimeout(timer);
+      }
+      typingTimersRef.current.clear();
+      setTypingUsers([]);
+      lastTypingEmitRef.current = 0;
       if (
         hasUnsavedChangesRef.current &&
         quillRef.current &&
@@ -190,6 +243,7 @@ export default function Editor() {
       socket.off('receive-changes', handleReceiveChanges);
       socket.off('title-updated', handleTitleUpdated);
       socket.off('presence', handlePresence);
+      socket.off('user-typing', handleUserTyping);
       socketRef.current = null;
     };
   }, [id, navigate, socket]);
@@ -224,6 +278,12 @@ export default function Editor() {
       setStats(computeDocumentStats(quill.getText()));
       if (source !== 'user') return;
       if (roleRef.current === 'viewer') return;
+
+      const now = Date.now();
+      if (now - lastTypingEmitRef.current >= 1000) {
+        lastTypingEmitRef.current = now;
+        socketRef.current?.emit('typing');
+      }
 
       socketRef.current?.emit('send-changes', delta);
       hasUnsavedChangesRef.current = true;
@@ -361,6 +421,7 @@ export default function Editor() {
 
   const isViewer = role === 'viewer';
   const isOwner = role === 'owner';
+  const typingText = formatTypingText(typingUsers);
 
   return (
     <div className="min-h-screen flex flex-col bg-light-background text-light-on-background">
@@ -413,6 +474,15 @@ export default function Editor() {
 
             {!isViewer && <SaveStatus status={saveStatus} />}
             <ConnectionStatus isConnected={isConnected} />
+            {typingText && (
+              <span
+                aria-live="polite"
+                data-testid="typing-indicator"
+                className="no-print inline-flex items-center bg-primary text-on-primary border-[3px] border-border rounded px-2.5 py-0.5 font-label text-label-sm uppercase"
+              >
+                {typingText}
+              </span>
+            )}
           </div>
 
           {/* Right: Presence AvatarStack + NotificationBell + Blue Share Button (Owner only) */}

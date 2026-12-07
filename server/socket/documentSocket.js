@@ -107,6 +107,15 @@ function registerDocumentSocket(io) {
       socket.to(socket.currentRoom).emit('receive-changes', delta);
     });
 
+    socket.on('typing', () => {
+      if (!socket.currentRoom || !socket.user) return;
+      if (socket.role !== 'owner' && socket.role !== 'editor') return;
+      socket.to(socket.currentRoom).emit('user-typing', {
+        userId: socket.user.userId,
+        name: socket.user.name,
+      });
+    });
+
     socket.on('save-document', async (content) => {
       try {
         if (!socket.currentDocId) return;
