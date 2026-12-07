@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { Toaster } from 'sonner';
 import Loader from './components/Loader';
 import { AuthProvider, REDIRECT_AFTER_LOGIN_KEY, useAuth } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
 import EmailTemplates from './pages/EmailTemplates';
@@ -65,8 +66,9 @@ function PublicOnlyRoute({ children }) {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+      <SocketProvider>
+        <BrowserRouter>
+          <Routes>
           <Route
             path="/login"
             element={
@@ -135,6 +137,7 @@ export default function App() {
           }}
         />
       </BrowserRouter>
+      </SocketProvider>
     </AuthProvider>
   );
 }

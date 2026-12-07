@@ -47,6 +47,11 @@ const documentSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    lastEditedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     collaborators: {
       type: [collaboratorSchema],
       default: [],

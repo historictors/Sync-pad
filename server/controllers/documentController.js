@@ -1,9 +1,11 @@
 const crypto = require('crypto');
 const Document = require('../models/Document');
 const Invite = require('../models/Invite');
+const Notification = require('../models/Notification');
 const User = require('../models/User');
 const { getRole } = require('../middleware/auth');
 const { sendMail } = require('../config/mailer');
+const { createNotification } = require('./notificationController');
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -137,7 +139,8 @@ async function getDocumentById(req, res, next) {
     const doc = await Document.findById(req.params.id)
       .select('-content')
       .populate('owner', 'name email')
-      .populate('collaborators.user', 'name email');
+      .populate('collaborators.user', 'name email')
+      .populate('lastEditedBy', 'name');
 
     if (!doc) {
       return res.status(404).json({ success: false, message: 'Document not found' });
@@ -154,6 +157,7 @@ async function getDocumentById(req, res, next) {
       owner: doc.owner,
       collaborators: doc.collaborators,
       role,
+      lastEditedBy: doc.lastEditedBy?.name || null,
       updatedAt: doc.updatedAt,
     };
 
@@ -226,6 +230,7 @@ async function deleteDocument(req, res, next) {
     }
 
     await Invite.deleteMany({ document: doc._id });
+    await Notification.deleteMany({ document: doc._id });
     await doc.deleteOne();
 
     res.status(200).json({
@@ -282,6 +287,14 @@ async function addCollaborator(req, res, next) {
 
       doc.collaborators.push({ user: targetUser._id, role });
       await doc.save();
+
+      const roleLabel = role === 'editor' ? 'Editor' : 'Viewer';
+      await createNotification(
+        targetUser._id,
+        'shared',
+        `${req.user.name} shared '${doc.title}' with you as ${roleLabel}`,
+        doc._id
+      );
 
       let warning = null;
       try {
@@ -389,6 +402,15 @@ async function updateCollaboratorRole(req, res, next) {
 
     collab.role = role;
     await doc.save();
+
+    const roleLabel = role === 'editor' ? 'Editor' : 'Viewer';
+    await createNotification(
+      collab.user,
+      'role-changed',
+      `Your role on '${doc.title}' is now ${roleLabel}`,
+      doc._id
+    );
+
     await doc.populate('collaborators.user', 'name email');
 
     res.status(200).json({
@@ -423,6 +445,14 @@ async function removeCollaborator(req, res, next) {
       (c) => c.user.toString() !== req.params.userId
     );
     await doc.save();
+
+    await createNotification(
+      req.params.userId,
+      'removed',
+      `${req.user.name} removed your access to '${doc.title}'`,
+      doc._id
+    );
+
     await doc.populate('collaborators.user', 'name email');
 
     res.status(200).json({
@@ -603,7 +633,12 @@ async function joinByLink(req, res, next) {
       if (existingCollab.role === 'viewer' && linkRole === 'editor') {
         existingCollab.role = 'editor';
         await doc.save();
-        // TODO: Notify the document owner when a collaborator upgrades via share link.
+        await createNotification(
+          doc.owner,
+          'joined',
+          `${req.user.name} joined '${doc.title}' as Editor`,
+          doc._id
+        );
       }
       return res.status(200).json({
         success: true,
@@ -615,7 +650,13 @@ async function joinByLink(req, res, next) {
     doc.collaborators.push({ user: req.user._id, role: linkRole });
     await doc.save();
 
-    // TODO: Notify the document owner when a user joins via share link.
+    const linkRoleLabel = linkRole === 'editor' ? 'Editor' : 'Viewer';
+    await createNotification(
+      doc.owner,
+      'joined',
+      `${req.user.name} joined '${doc.title}' as ${linkRoleLabel}`,
+      doc._id
+    );
 
     res.status(200).json({
       success: true,

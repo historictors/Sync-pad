@@ -4,6 +4,7 @@ const { Server } = require('socket.io');
 const app = require('./app');
 const connectDB = require('./config/db');
 const registerDocumentSocket = require('./socket/documentSocket');
+const { setIo } = require('./controllers/notificationController');
 
 const PORT = process.env.PORT || 5000;
 
@@ -17,6 +18,8 @@ async function start() {
     },
   });
 
+  app.set('io', io);
+  setIo(io);
   registerDocumentSocket(io);
 
   server.listen(PORT, () => {

@@ -5,6 +5,7 @@ const Document = require('../models/Document');
 const Invite = require('../models/Invite');
 const User = require('../models/User');
 const { sendMail } = require('../config/mailer');
+const { createNotification } = require('./notificationController');
 
 function signToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
@@ -170,21 +171,32 @@ async function verifyOtp(req, res, next) {
       const existing = doc.collaborators.find(
         (c) => c.user.toString() === user._id.toString()
       );
+      const roleLabel = invite.role === 'editor' ? 'Editor' : 'Viewer';
       if (existing) {
         if (existing.role === 'viewer' && invite.role === 'editor') {
           existing.role = 'editor';
           await doc.save();
+          await createNotification(
+            doc.owner,
+            'joined',
+            `${user.name} joined '${doc.title}' as ${roleLabel}`,
+            doc._id
+          );
         }
       } else {
         doc.collaborators.push({ user: user._id, role: invite.role });
         await doc.save();
+        await createNotification(
+          doc.owner,
+          'joined',
+          `${user.name} joined '${doc.title}' as ${roleLabel}`,
+          doc._id
+        );
       }
     }
     if (pendingInvites.length > 0) {
       await Invite.deleteMany({ email: user.email });
     }
-
-    // TODO: Create notifications for document owners when pending invites are converted.
 
     const token = signToken(user._id);
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Eye, Share2 } from 'lucide-react';
+import { ArrowLeft, Eye, Printer, Share2 } from 'lucide-react';
 import Quill from 'quill';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,8 +12,18 @@ import RoleBadge from '../components/RoleBadge';
 import SaveStatus from '../components/SaveStatus';
 import ShareModal from '../components/ShareModal';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 import api from '../services/api';
-import { connectSocket } from '../services/socket';
+import { formatRelativeTime } from '../utils/formatRelativeTime';
+
+function computeDocumentStats(rawText) {
+  const normalized = (rawText || '').replace(/\n$/, '');
+  const charCount = normalized.length;
+  const trimmed = normalized.trim();
+  const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
+  return { wordCount, charCount, readingMinutes };
+}
 
 const TOOLBAR_OPTIONS = [
   [{ header: [1, 2, 3, false] }],
@@ -28,6 +38,7 @@ export default function Editor() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { socket, isConnected } = useSocket();
 
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('Untitled Document');
@@ -35,13 +46,18 @@ export default function Editor() {
   const [docMeta, setDocMeta] = useState(null);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [saveStatus, setSaveStatus] = useState('saved');
-  const [isConnected, setIsConnected] = useState(true);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [stats, setStats] = useState({ wordCount: 0, charCount: 0, readingMinutes: 1 });
+  const [lastEditedBy, setLastEditedBy] = useState(null);
+  const [lastEditedAt, setLastEditedAt] = useState(null);
+  const [, setTimeTick] = useState(0);
 
   const editorHostRef = useRef(null);
   const quillRef = useRef(null);
   const socketRef = useRef(null);
   const roleRef = useRef('viewer');
+  const userNameRef = useRef(user?.name || null);
+  userNameRef.current = user?.name || null;
   const initialContentRef = useRef({ ops: [] });
   const lastSavedTitleRef = useRef('Untitled Document');
   const hasUnsavedChangesRef = useRef(false);
@@ -55,7 +71,14 @@ export default function Editor() {
       try {
         const res = await api.get(`/documents/${id}`);
         if (active) {
-          setDocMeta(res.data.data);
+          const data = res.data.data;
+          setDocMeta(data);
+          if (data.lastEditedBy !== undefined) {
+            setLastEditedBy(data.lastEditedBy);
+          }
+          if (data.updatedAt) {
+            setLastEditedAt(data.updatedAt);
+          }
         }
       } catch (_err) {
         // Access errors are handled via join-document acknowledgement below
@@ -67,13 +90,15 @@ export default function Editor() {
     };
   }, [id]);
 
-  // Connect Socket.IO, join room, sync changes, presence, and connection status
+  // Refresh relative "Last edited" display periodically
   useEffect(() => {
-    const socket = connectSocket();
-    if (!socket) {
-      navigate('/login', { replace: true });
-      return undefined;
-    }
+    const timer = setInterval(() => setTimeTick((t) => t + 1), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Reuse shared Socket.IO connection, join room, sync changes, and presence
+  useEffect(() => {
+    if (!socket) return undefined;
 
     socketRef.current = socket;
     let active = true;
@@ -92,6 +117,12 @@ export default function Editor() {
         lastSavedTitleRef.current = nextTitle;
         setRole(ack.role);
         roleRef.current = ack.role;
+        if (ack.lastEditedBy !== undefined) {
+          setLastEditedBy(ack.lastEditedBy);
+        }
+        if (ack.updatedAt) {
+          setLastEditedAt(ack.updatedAt);
+        }
         initialContentRef.current = ack.content || { ops: [] };
         hasUnsavedChangesRef.current = false;
         setSaveStatus('saved');
@@ -99,6 +130,7 @@ export default function Editor() {
 
         if (quillRef.current) {
           quillRef.current.setContents(initialContentRef.current, 'silent');
+          setStats(computeDocumentStats(quillRef.current.getText()));
           if (ack.role === 'viewer') {
             quillRef.current.disable();
           } else {
@@ -109,16 +141,7 @@ export default function Editor() {
     };
 
     const handleConnect = () => {
-      setIsConnected(true);
       joinRoom();
-    };
-
-    const handleDisconnect = () => {
-      setIsConnected(false);
-    };
-
-    const handleConnectError = () => {
-      setIsConnected(false);
     };
 
     const handleReceiveChanges = (delta) => {
@@ -136,17 +159,12 @@ export default function Editor() {
     };
 
     socket.on('connect', handleConnect);
-    socket.on('disconnect', handleDisconnect);
-    socket.on('connect_error', handleConnectError);
     socket.on('receive-changes', handleReceiveChanges);
     socket.on('title-updated', handleTitleUpdated);
     socket.on('presence', handlePresence);
 
     if (socket.connected) {
-      setIsConnected(true);
       joinRoom();
-    } else {
-      setIsConnected(false);
     }
 
     return () => {
@@ -169,14 +187,12 @@ export default function Editor() {
       }
       socket.emit('leave-document');
       socket.off('connect', handleConnect);
-      socket.off('disconnect', handleDisconnect);
-      socket.off('connect_error', handleConnectError);
       socket.off('receive-changes', handleReceiveChanges);
       socket.off('title-updated', handleTitleUpdated);
       socket.off('presence', handlePresence);
       socketRef.current = null;
     };
-  }, [id, navigate]);
+  }, [id, navigate, socket]);
 
   // Initialize Quill directly with useRef and useEffect after document loads
   useEffect(() => {
@@ -197,6 +213,7 @@ export default function Editor() {
     });
 
     quill.setContents(initialContentRef.current || { ops: [] }, 'silent');
+    setStats(computeDocumentStats(quill.getText()));
     if (roleRef.current === 'viewer') {
       quill.disable();
     } else {
@@ -204,6 +221,7 @@ export default function Editor() {
     }
 
     const handleTextChange = (delta, _oldDelta, source) => {
+      setStats(computeDocumentStats(quill.getText()));
       if (source !== 'user') return;
       if (roleRef.current === 'viewer') return;
 
@@ -219,6 +237,8 @@ export default function Editor() {
           socketRef.current?.emit('save-document', quillRef.current.getContents());
           hasUnsavedChangesRef.current = false;
           setSaveStatus('saved');
+          setLastEditedBy(userNameRef.current);
+          setLastEditedAt(new Date().toISOString());
         }
       }, 1500);
     };
@@ -407,6 +427,11 @@ export default function Editor() {
 
             <NotificationBell />
 
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer size={18} aria-hidden="true" />
+              <span>PRINT / PDF</span>
+            </Button>
+
             {isOwner && (
               <Button variant="blue" onClick={() => setIsShareOpen(true)}>
                 <Share2 size={18} aria-hidden="true" />
@@ -419,10 +444,36 @@ export default function Editor() {
 
       {/* Main Writing Canvas */}
       <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col">
+        <h1 className="print-doc-title">{title}</h1>
+
         <div
           ref={editorHostRef}
           className={`syncpad-quill-wrapper ${isViewer ? 'is-readonly' : ''}`}
         />
+
+        <footer
+          aria-label="Document stats"
+          className="no-print max-w-4xl w-full mx-auto mt-5 bg-light-surface text-light-on-surface border-[3px] border-border rounded shadow-[4px_4px_0_#000] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="bg-primary text-on-primary border-[3px] border-border rounded px-2.5 py-0.5 font-label text-label-sm uppercase">
+              {stats.wordCount} {stats.wordCount === 1 ? 'word' : 'words'}
+            </span>
+            <span className="bg-light-surface-alt text-light-on-surface border-[3px] border-border rounded px-2.5 py-0.5 font-label text-label-sm uppercase">
+              {stats.charCount} {stats.charCount === 1 ? 'char' : 'chars'}
+            </span>
+            <span className="bg-viewer text-on-viewer border-[3px] border-border rounded px-2.5 py-0.5 font-label text-label-sm uppercase">
+              {stats.readingMinutes} min read
+            </span>
+          </div>
+
+          <p className="font-mono text-mono-md text-light-on-surface-alt">
+            Last edited {formatRelativeTime(lastEditedAt || docMeta?.updatedAt)} by{' '}
+            <span className="font-bold text-light-on-surface">
+              {lastEditedBy || docMeta?.owner?.name || 'Unknown'}
+            </span>
+          </p>
+        </footer>
       </main>
 
       {/* Share Modal (Owner only) */}

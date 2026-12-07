@@ -377,3 +377,92 @@
   padding: 4px 8px;
   font-size: 14px;
 }
+
+.print-doc-title {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html,
+  body,
+  #root,
+  .min-h-screen {
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  nav,
+  header,
+  footer,
+  [role="status"],
+  [role="dialog"],
+  [data-sonner-toaster],
+  .ql-toolbar,
+  .ql-tooltip,
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-doc-title {
+    display: block !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-family: var(--font-headline);
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin: 0 0 18px 0 !important;
+    padding: 0 !important;
+  }
+
+  .syncpad-quill-wrapper,
+  .syncpad-quill-wrapper .ql-container.ql-snow {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    min-height: 0 !important;
+  }
+
+  .syncpad-quill-wrapper .ql-editor {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .syncpad-quill-wrapper .ql-editor.ql-blank::before {
+    display: none !important;
+  }
+
+  .syncpad-quill-wrapper .ql-editor blockquote,
+  .syncpad-quill-wrapper .ql-editor pre.ql-syntax,
+  .syncpad-quill-wrapper .ql-editor .ql-code-block-container,
+  .syncpad-quill-wrapper .ql-editor a {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
+}

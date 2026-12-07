@@ -44,6 +44,10 @@ function registerDocumentSocket(io) {
   });
 
   io.on('connection', (socket) => {
+    if (socket.user?.userId) {
+      socket.join(`user:${socket.user.userId}`);
+    }
+
     socket.on('join-document', async (docId, callback) => {
       try {
         if (!docId || !mongoose.Types.ObjectId.isValid(docId)) {
@@ -53,7 +57,7 @@ function registerDocumentSocket(io) {
           return;
         }
 
-        const doc = await Document.findById(docId);
+        const doc = await Document.findById(docId).populate('lastEditedBy', 'name');
         const role = getRole(doc, socket.user.userId);
         if (!doc || !role) {
           if (typeof callback === 'function') {
@@ -84,6 +88,8 @@ function registerDocumentSocket(io) {
             title: doc.title,
             content: doc.content,
             role,
+            lastEditedBy: doc.lastEditedBy?.name || null,
+            updatedAt: doc.updatedAt,
           });
         }
 
@@ -105,7 +111,10 @@ function registerDocumentSocket(io) {
       try {
         if (!socket.currentDocId) return;
         if (socket.role !== 'owner' && socket.role !== 'editor') return;
-        await Document.findByIdAndUpdate(socket.currentDocId, { content });
+        await Document.findByIdAndUpdate(socket.currentDocId, {
+          content,
+          lastEditedBy: socket.user.userId,
+        });
       } catch (_err) {
         // Ignore save errors on socket to avoid crashing process
       }

@@ -7,7 +7,7 @@ This is a WORKING DEMO, not a production system. Keep the code simple and beginn
 ## 1. Rules for the whole project (these take priority)
 
 1. Demo only. Basic validation only (required fields, correct formats). No advanced security, no automated tests, no performance optimization.
-2. Do not add any feature that is not listed here. NOT included: live cursors, comments, version history, offline mode, file or image upload, folders, templates, SMS or push notifications, social login, password reset. (Print/PDF via the browser print dialog is allowed if requested later.)
+2. Do not add any feature that is not listed here. NOT included: comments, offline mode, file or image upload, folders, templates, SMS or push notifications, social login, password reset.
 3. Put logic directly in controllers. No services/, hooks/ or utils/ folders unless truly needed. One simple error-handling middleware. No pagination, no rate limiting, no skeleton loaders (a simple "Loading..." text is fine).
 4. Folders: client/ (React), server/ (Express and Socket.IO), design/ (Stitch export). Follow the neo-brutalism design in /design.
 5. Authentication: one POST /api/auth/login. JWT stored in localStorage and sent as "Authorization: Bearer <token>" for REST, and in the Socket.IO handshake auth for sockets. No cookies. Lowercase and trim emails. Email must be verified by OTP before login (see section 13).
@@ -172,3 +172,27 @@ Backend: Node.js, Express, MongoDB, Mongoose, Socket.IO, JWT, bcrypt, dotenv, co
 - Created when: a document is shared with you, your role is changed, or someone joins your document through a link or an accepted invite (the owner is notified).
 - Delivered live over Socket.IO to the personal room user:<userId>, and listed in a bell dropdown with an unread count.
 - Email is sent for "shared with you" and for invitations only.
+
+## 14. Editor extras (build only when asked, one at a time; these take priority over earlier sections)
+
+### Print / PDF export
+A "PRINT / PDF" button in the editor top bar for all roles. It calls window.print(). Print CSS shows only the document title and the content, hides the navbar, toolbar, avatars, banners and buttons, removes borders and shadows, and uses a white background with black text. No PDF library. The user picks "Save as PDF" in the browser print dialog.
+
+### Word count, reading time, last edited by
+A footer under the editor sheet showing word count, character count, reading time (words / 200, rounded up, minimum 1 minute) and "Last edited <relative time> by <name>". Counts update live from the editor text. Document gets a lastEditedBy field (ref User), set on "save-document". GET /api/documents/:id and the join-document acknowledgement return lastEditedBy (name) and updatedAt.
+
+### Typing indicator
+Client to server: "typing". Server to client: "user-typing" { userId, name }, sent to the other sockets in the room. The editor top bar shows "<name> is typing..." and hides it 2 seconds after the last event or when that user leaves. Viewers never send it.
+
+### Version history
+New collection Version: document (ref), content (Quill Delta), savedBy (ref User), createdAt.
+- A version is created on "save-document" only if the last version is older than 5 minutes, or manually with a "Save version" button.
+- Owner and editor can list the latest 20 versions and restore one. Restore first snapshots the current content, then replaces it and emits "document-restored" (new content) to everyone in the room.
+- REST: GET /api/documents/:id/versions, POST /api/documents/:id/versions, POST /api/documents/:id/versions/:versionId/restore.
+- Deleting a document deletes its versions.
+
+### Live cursors
+Socket.IO broadcast plus the quill-cursors package (no Yjs).
+- Client to server: "cursor-change" { index, length } (or null), throttled to about 100 ms. Viewers may show their cursor, but are still read-only.
+- Server to client: "cursor-update" { userId, name, index, length } to the other sockets in the room, and "cursor-remove" (userId) on leave or disconnect.
+- Known limitation: cursor positions are plain indexes, so during simultaneous edits a remote cursor can be off by a character until the next move.

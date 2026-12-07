@@ -10,10 +10,12 @@ import Input from '../components/Input';
 import Loader from '../components/Loader';
 import Modal from '../components/Modal';
 import Navbar from '../components/Navbar';
+import { useSocket } from '../context/SocketContext';
 import api from '../services/api';
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { sharedRefreshKey } = useSocket();
 
   const [activeTab, setActiveTab] = useState('mine'); // 'mine' | 'shared'
   const [search, setSearch] = useState('');
@@ -57,6 +59,12 @@ export default function Dashboard() {
   useEffect(() => {
     fetchDocuments();
   }, [fetchDocuments]);
+
+  useEffect(() => {
+    if (sharedRefreshKey > 0 && activeTab === 'shared') {
+      fetchDocuments();
+    }
+  }, [sharedRefreshKey, activeTab, fetchDocuments]);
 
   const handleCreateDocument = async (e) => {
     e.preventDefault();

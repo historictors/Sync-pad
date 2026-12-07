@@ -1,59 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, BellOff, Check, Eye, Link2, Pencil, Share2, UserPlus } from 'lucide-react';
-import { toast } from 'sonner';
-
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'n1',
-    type: 'shared',
-    message: "Priya shared 'Project Report Draft' with you as Editor",
-    time: '2 mins ago',
-    read: false,
-  },
-  {
-    id: 'n2',
-    type: 'role-changed',
-    message: "Your role on 'Meeting Notes' is now Viewer",
-    time: '15 mins ago',
-    read: false,
-  },
-  {
-    id: 'n3',
-    type: 'joined',
-    message: "Rahul joined 'Hackathon Plan' as Editor",
-    time: '1 hour ago',
-    read: false,
-  },
-  {
-    id: 'n4',
-    type: 'viewer',
-    message: "Your role on 'Study Guide: DBMS' was changed to Viewer",
-    time: '3 hours ago',
-    read: true,
-  },
-  {
-    id: 'n5',
-    type: 'link',
-    message: "Priya turned on the Editor share link for 'Meeting Notes'",
-    time: 'Yesterday',
-    read: true,
-  },
-];
+import { Bell, BellOff, Check, Pencil, Share2, UserMinus, UserPlus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useSocket } from '../context/SocketContext';
 
 const ICON_META = {
   shared: { Icon: Share2, bg: 'bg-secondary' },
   'role-changed': { Icon: Pencil, bg: 'bg-accent' },
   joined: { Icon: UserPlus, bg: 'bg-success' },
-  viewer: { Icon: Eye, bg: 'bg-viewer' },
-  link: { Icon: Link2, bg: 'bg-warning' },
+  removed: { Icon: UserMinus, bg: 'bg-danger' },
 };
+
+function formatTimeAgo(dateInput) {
+  if (!dateInput) return 'Just now';
+  const diffMs = Date.now() - new Date(dateInput).getTime();
+  if (Number.isNaN(diffMs) || diffMs < 60 * 1000) return 'Just now';
+
+  const mins = Math.floor(diffMs / (60 * 1000));
+  if (mins < 60) return `${mins} ${mins === 1 ? 'min' : 'mins'} ago`;
+
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'Yesterday';
+  return `${days} days ago`;
+}
 
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(INITIAL_NOTIFICATIONS);
   const containerRef = useRef(null);
+  const navigate = useNavigate();
 
-  const unreadCount = items.filter((item) => !item.read).length;
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useSocket();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -73,36 +51,18 @@ export default function NotificationBell() {
     };
   }, [open]);
 
-  const markAllRead = () => {
-    setItems((prev) => prev.map((item) => ({ ...item, read: true })));
-  };
-
-  const markOneRead = (id) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, read: true } : item))
-    );
-  };
-
-  const clearAll = () => {
-    setItems([]);
-  };
-
-  const simulateNew = () => {
-    const newItem = {
-      id: `n-${Date.now()}`,
-      type: 'shared',
-      message: "Priya shared 'Project Report Draft' with you as Editor",
-      time: 'Just now',
-      read: false,
-    };
-    setItems((prev) => [newItem, ...prev]);
-    toast('New notification', {
-      icon: <Bell size={16} aria-hidden="true" />,
-      style: {
-        background: '#FFDE59',
-        color: '#000000',
-      },
-    });
+  const handleItemClick = async (item) => {
+    if (!item.read) {
+      await markAsRead(item._id);
+    }
+    setOpen(false);
+    if (item.type === 'removed') {
+      navigate('/');
+      return;
+    }
+    if (item.document) {
+      navigate(`/doc/${item.document}`);
+    }
   };
 
   return (
@@ -138,21 +98,19 @@ export default function NotificationBell() {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={markAllRead}
-                  className="inline-flex items-center gap-1 bg-light-surface-alt text-light-on-surface font-label text-label-sm uppercase px-2.5 py-1 rounded border-[2px] border-border hover:bg-primary cursor-pointer"
-                >
-                  <Check size={13} aria-hidden="true" />
-                  <span>MARK ALL READ</span>
-                </button>
-              )}
-            </div>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={markAllAsRead}
+                className="inline-flex items-center gap-1 bg-light-surface-alt text-light-on-surface font-label text-label-sm uppercase px-2.5 py-1 rounded border-[2px] border-border hover:bg-primary cursor-pointer"
+              >
+                <Check size={13} aria-hidden="true" />
+                <span>MARK ALL READ</span>
+              </button>
+            )}
           </header>
 
-          {items.length === 0 ? (
+          {notifications.length === 0 ? (
             <div className="p-6 text-center flex flex-col items-center gap-3">
               <div className="w-12 h-12 bg-muted text-on-muted rounded border-[3px] border-border flex items-center justify-center">
                 <BellOff size={22} aria-hidden="true" />
@@ -161,70 +119,47 @@ export default function NotificationBell() {
               <p className="font-body text-body-md text-light-on-surface-alt">
                 Updates when teammates share pads or change roles appear here.
               </p>
-              <button
-                type="button"
-                onClick={simulateNew}
-                className="bg-primary text-on-primary font-label text-label-sm uppercase px-3 py-1.5 rounded border-[2px] border-border shadow-[2px_2px_0_#000] cursor-pointer"
-              >
-                New notification
-              </button>
             </div>
           ) : (
-            <>
-              <ul className="divide-y-[3px] divide-border max-h-80 overflow-y-auto">
-                {items.map((item) => {
-                  const meta = ICON_META[item.type] || ICON_META.shared;
-                  const Icon = meta.Icon;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => markOneRead(item.id)}
-                        className={`w-full text-left px-4 py-3 flex items-start justify-between gap-3 cursor-pointer transition-colors ${
-                          item.read ? 'bg-light-surface hover:bg-light-surface-alt' : 'bg-primary/45 hover:bg-primary/65'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span
-                            className={`inline-flex items-center justify-center w-8 h-8 rounded ${meta.bg} text-border border-[2px] border-border shrink-0 mt-0.5`}
-                          >
-                            <Icon size={15} aria-hidden="true" />
+            <ul className="divide-y-[3px] divide-border max-h-80 overflow-y-auto">
+              {notifications.map((item) => {
+                const meta = ICON_META[item.type] || ICON_META.shared;
+                const Icon = meta.Icon;
+                return (
+                  <li key={item._id}>
+                    <button
+                      type="button"
+                      onClick={() => handleItemClick(item)}
+                      className={`w-full text-left px-4 py-3 flex items-start justify-between gap-3 cursor-pointer transition-colors ${
+                        item.read
+                          ? 'bg-light-surface hover:bg-light-surface-alt'
+                          : 'bg-primary/45 hover:bg-primary/65'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span
+                          className={`inline-flex items-center justify-center w-8 h-8 rounded ${meta.bg} text-border border-[2px] border-border shrink-0 mt-0.5`}
+                        >
+                          <Icon size={15} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-body text-body-md leading-snug">{item.message}</p>
+                          <span className="font-label text-label-sm text-light-on-surface-alt uppercase">
+                            {formatTimeAgo(item.createdAt)}
                           </span>
-                          <div className="min-w-0">
-                            <p className="font-body text-body-md leading-snug">{item.message}</p>
-                            <span className="font-label text-label-sm text-light-on-surface-alt uppercase">
-                              {item.time}
-                            </span>
-                          </div>
                         </div>
-                        {!item.read && (
-                          <span
-                            className="w-3 h-3 rounded-full bg-danger border-[2px] border-border shrink-0 mt-1.5"
-                            aria-label="Unread"
-                          />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <footer className="px-4 py-2.5 bg-light-surface-alt border-t-[3px] border-border flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={simulateNew}
-                  className="font-label text-label-sm uppercase underline decoration-[2px] underline-offset-4 hover:bg-primary px-1 cursor-pointer"
-                >
-                  Trigger Toast
-                </button>
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="font-label text-label-sm uppercase text-on-muted hover:text-light-on-surface cursor-pointer"
-                >
-                  Clear all
-                </button>
-              </footer>
-            </>
+                      </div>
+                      {!item.read && (
+                        <span
+                          className="w-3 h-3 rounded-full bg-danger border-[2px] border-border shrink-0 mt-1.5"
+                          aria-label="Unread"
+                        />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
       )}

@@ -16,8 +16,6 @@ export default function Login() {
   const { login, resendOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo =
-    sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY) || location.state?.from?.pathname || '/';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
