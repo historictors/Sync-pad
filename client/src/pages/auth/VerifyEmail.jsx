@@ -1,19 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileEdit, MailCheck, RefreshCw } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Button from '../../components/Button';
+import {
+  REDIRECT_AFTER_LOGIN_KEY,
+  VERIFY_EMAIL_KEY,
+  useAuth,
+} from '../../context/AuthContext';
 
 export default function VerifyEmail() {
-  const [searchParams] = useSearchParams();
-  const email = searchParams.get('email') || 'priya@gmail.com';
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, verifyOtp, resendOtp } = useAuth();
+
+  const email =
+    location.state?.email || sessionStorage.getItem(VERIFY_EMAIL_KEY) || '';
 
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
-  const [attemptsLeft, setAttemptsLeft] = useState(3);
-  const [verified, setVerified] = useState(false);
-  const [countdown, setCountdown] = useState(42);
+  const [countdown, setCountdown] = useState(60);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+
   const inputRefs = useRef([]);
+  const verifiedNowRef = useRef(false);
+
+  useEffect(() => {
+    if (user && !verifiedNowRef.current) {
+      navigate('/', { replace: true });
+    }
+  }, [user, navigate]);
+
+  useEffect(() => {
+    if (location.state?.email) {
+      sessionStorage.setItem(VERIFY_EMAIL_KEY, location.state.email);
+    }
+  }, [location.state?.email]);
 
   useEffect(() => {
     if (countdown <= 0) return undefined;
@@ -30,21 +53,28 @@ export default function VerifyEmail() {
       return;
     }
 
-    if (cleaned.length > 1) {
-      const chars = cleaned.slice(0, 6).split('');
+    if (cleaned.length >= 3) {
+      const target = cleaned.length > 6 ? cleaned.slice(-6) : cleaned.slice(0, 6);
+      const chars = target.split('');
       const next = ['', '', '', '', '', ''];
       chars.forEach((ch, idx) => {
         next[idx] = ch;
       });
       setDigits(next);
       setError('');
-      const focusIdx = Math.min(chars.length, 5);
-      inputRefs.current[focusIdx]?.focus();
+      inputRefs.current[Math.min(chars.length, 5)]?.focus();
       return;
     }
 
+    const char =
+      cleaned.length === 2 && digits[index]
+        ? cleaned[0] === digits[index]
+          ? cleaned[1]
+          : cleaned[0]
+        : cleaned.slice(-1);
+
     const next = [...digits];
-    next[index] = cleaned;
+    next[index] = char;
     setDigits(next);
     setError('');
     if (index < 5) {
@@ -71,39 +101,56 @@ export default function VerifyEmail() {
     inputRefs.current[Math.min(pasted.length, 5)]?.focus();
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!email) {
+      setError('No email to verify. Please register first.');
+      return;
+    }
+
     const code = digits.join('');
     if (code.length < 6) {
-      setError(`Wrong code. ${attemptsLeft} attempts left`);
+      setError('Please enter the 6-digit verification code.');
       return;
     }
 
-    // Demo verification until OTP backend endpoints are wired
-    if (code === '482910' || code === '123456') {
-      setError('');
-      setVerified(true);
-      toast.success('Email verified!');
-      return;
+    setError('');
+    setSubmitting(true);
+    try {
+      verifiedNowRef.current = true;
+      await verifyOtp({ email, otp: code });
+      const targetPath = sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY) || '/';
+      sessionStorage.removeItem(REDIRECT_AFTER_LOGIN_KEY);
+      toast.success('Email verified! Welcome to SYNCPAD.');
+      navigate(targetPath, { replace: true });
+    } catch (err) {
+      verifiedNowRef.current = false;
+      setError(err.response?.data?.message || 'Verification failed.');
+    } finally {
+      setSubmitting(false);
     }
-
-    const nextAttempts = Math.max(0, attemptsLeft - 1);
-    setAttemptsLeft(nextAttempts);
-    setError(
-      nextAttempts > 0
-        ? `Wrong code. ${nextAttempts} attempts left`
-        : 'Too many wrong attempts. Please resend a new code.'
-    );
   };
 
-  const handleResend = () => {
-    if (countdown > 0) return;
-    setCountdown(60);
-    setAttemptsLeft(5);
+  const handleResend = async () => {
+    if (countdown > 0 || resending || !email) return;
+    setResending(true);
     setError('');
-    setDigits(['', '', '', '', '', '']);
-    toast.success(`New 6-digit code sent to ${email}`);
-    inputRefs.current[0]?.focus();
+    try {
+      await resendOtp(email);
+      setCountdown(60);
+      setDigits(['', '', '', '', '', '']);
+      toast.success(`New 6-digit code sent to ${email}`);
+      inputRefs.current[0]?.focus();
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Could not resend code.';
+      setError(msg);
+      const waitMatch = msg.match(/Please wait (\d+) seconds/i);
+      if (waitMatch) {
+        setCountdown(Number(waitMatch[1]));
+      }
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -128,7 +175,14 @@ export default function VerifyEmail() {
               </h1>
             </div>
             <p className="font-body text-body-md text-light-on-surface-alt">
-              We sent a 6-digit code to <strong className="text-light-on-surface">{email}</strong>
+              {email ? (
+                <>
+                  We sent a 6-digit code to{' '}
+                  <strong className="text-light-on-surface">{email}</strong>
+                </>
+              ) : (
+                'Register an account to receive your 6-digit verification code.'
+              )}
             </p>
           </header>
 
@@ -142,69 +196,57 @@ export default function VerifyEmail() {
             </div>
           )}
 
-          {verified ? (
-            <div className="bg-success text-on-success border-[3px] border-border rounded p-4 flex flex-col items-center gap-3 text-center shadow-[4px_4px_0_#000]">
-              <CheckCircle2 size={28} aria-hidden="true" />
-              <p className="font-title text-title-md uppercase">EMAIL VERIFIED!</p>
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center bg-primary text-on-primary font-label text-label-lg uppercase px-5 py-2.5 rounded border-[3px] border-border shadow-[4px_4px_0_#000]"
-              >
-                CONTINUE TO LOGIN
-              </Link>
+          <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+            <div
+              className="grid grid-cols-6 gap-2 sm:gap-3"
+              role="group"
+              aria-label="6-digit verification code"
+              onPaste={handlePaste}
+            >
+              {digits.map((digit, index) => (
+                <input
+                  key={index}
+                  ref={(el) => {
+                    inputRefs.current[index] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                  value={digit}
+                  onChange={(e) => handleDigitChange(index, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  aria-label={`Digit ${index + 1}`}
+                  className="w-full aspect-square text-center bg-light-surface text-light-on-surface font-mono text-headline-md font-bold rounded border-[3px] border-border shadow-[4px_4px_0_#000] focus:bg-primary focus:outline-none"
+                />
+              ))}
             </div>
-          ) : (
-            <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-              <div
-                className="grid grid-cols-6 gap-2 sm:gap-3"
-                role="group"
-                aria-label="6-digit verification code"
-                onPaste={handlePaste}
+
+            <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
+              <span>{submitting ? 'VERIFYING...' : 'VERIFY'}</span>
+              <CheckCircle2 size={20} aria-hidden="true" />
+            </Button>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={countdown > 0 || resending || !email}
+                onClick={handleResend}
               >
-                {digits.map((digit, index) => (
-                  <input
-                    key={index}
-                    ref={(el) => {
-                      inputRefs.current[index] = el;
-                    }}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleDigitChange(index, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(index, e)}
-                    aria-label={`Digit ${index + 1}`}
-                    className="w-full aspect-square text-center bg-light-surface text-light-on-surface font-mono text-headline-md font-bold rounded border-[3px] border-border shadow-[4px_4px_0_#000] focus:bg-primary focus:outline-none"
-                  />
-                ))}
-              </div>
-
-              <Button type="submit" variant="primary" size="lg" className="w-full">
-                <span>VERIFY</span>
-                <CheckCircle2 size={20} aria-hidden="true" />
+                <RefreshCw size={16} aria-hidden="true" />
+                <span>{resending ? 'SENDING...' : 'RESEND CODE'}</span>
               </Button>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={countdown > 0}
-                  onClick={handleResend}
-                >
-                  <RefreshCw size={16} aria-hidden="true" />
-                  <span>RESEND CODE</span>
-                </Button>
-                <span className="font-mono text-mono-md font-bold text-light-on-surface-alt">
-                  {countdown > 0 ? `Resend in ${countdown}s` : 'Ready to resend'}
-                </span>
-              </div>
-            </form>
-          )}
+              <span className="font-mono text-mono-md font-bold text-light-on-surface-alt">
+                {countdown > 0 ? `Resend in ${countdown}s` : 'Ready to resend'}
+              </span>
+            </div>
+          </form>
 
           <footer className="pt-4 border-t-[3px] border-border text-center">
             <Link
               to="/register"
+              onClick={() => sessionStorage.removeItem(VERIFY_EMAIL_KEY)}
               className="font-label text-label-lg uppercase underline decoration-[3px] underline-offset-4 hover:bg-primary px-1 rounded-sm"
             >
               Use a different email

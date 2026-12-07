@@ -45,13 +45,13 @@ export default function Register() {
     setApiError('');
     setSubmitting(true);
     try {
-      await register({
+      const result = await register({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
       });
-      toast.success('Account created! Welcome to SYNCPAD.');
-      navigate('/', { replace: true });
+      toast.success('Verification code sent to your email!');
+      navigate('/verify-email', { replace: true, state: { email: result.email } });
     } catch (err) {
       const msg = err.response?.data?.message || 'Unable to create account.';
       if (msg.toLowerCase().includes('email')) {

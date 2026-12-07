@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import Loader from './components/Loader';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider, REDIRECT_AFTER_LOGIN_KEY, useAuth } from './context/AuthContext';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
 import EmailTemplates from './pages/EmailTemplates';
@@ -24,6 +24,10 @@ function ProtectedRoute({ children }) {
   }
 
   if (!user) {
+    const intended = `${location.pathname}${location.search}`;
+    if (intended && intended !== '/' && intended !== '/login' && intended !== '/register') {
+      sessionStorage.setItem(REDIRECT_AFTER_LOGIN_KEY, intended);
+    }
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

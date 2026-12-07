@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
-import { useAuth } from '../../context/AuthContext';
+import { REDIRECT_AFTER_LOGIN_KEY, VERIFY_EMAIL_KEY, useAuth } from '../../context/AuthContext';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -13,10 +13,11 @@ export default function Login() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, resendOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || '/';
+  const redirectTo =
+    sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY) || location.state?.from?.pathname || '/';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,9 +32,22 @@ export default function Login() {
     setSubmitting(true);
     try {
       await login({ email: trimmedEmail, password });
+      sessionStorage.removeItem(REDIRECT_AFTER_LOGIN_KEY);
       toast.success('Welcome back to SYNCPAD!');
       navigate(redirectTo, { replace: true });
     } catch (err) {
+      if (err.response?.status === 403 && err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        sessionStorage.setItem(VERIFY_EMAIL_KEY, trimmedEmail);
+        try {
+          await resendOtp(trimmedEmail);
+        } catch (_resendErr) {
+          // Ignore cooldown errors if an OTP was recently sent
+        }
+        toast.info('Please verify your email');
+        navigate('/verify-email', { replace: true, state: { email: trimmedEmail } });
+        return;
+      }
+
       const msg =
         err.response?.data?.message ||
         'Invalid email or password. Double-check your credentials and try again.';

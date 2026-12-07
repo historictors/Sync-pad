@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import api, { TOKEN_KEY } from '../services/api';
 import { disconnectSocket } from '../services/socket';
 
+export const VERIFY_EMAIL_KEY = 'verifyEmail';
+export const REDIRECT_AFTER_LOGIN_KEY = 'redirectAfterLogin';
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -57,11 +60,24 @@ export function AuthProvider({ children }) {
 
   const register = async ({ name, email, password }) => {
     const res = await api.post('/auth/register', { name, email, password });
+    const registeredEmail = res.data.data.email;
+    sessionStorage.setItem(VERIFY_EMAIL_KEY, registeredEmail);
+    return { email: registeredEmail };
+  };
+
+  const verifyOtp = async ({ email, otp }) => {
+    const res = await api.post('/auth/verify-otp', { email, otp });
     const { token: nextToken, user: nextUser } = res.data.data;
     localStorage.setItem(TOKEN_KEY, nextToken);
+    sessionStorage.removeItem(VERIFY_EMAIL_KEY);
     setToken(nextToken);
     setUser(nextUser);
     return nextUser;
+  };
+
+  const resendOtp = async (email) => {
+    const res = await api.post('/auth/resend-otp', { email });
+    return res.data;
   };
 
   const logout = () => {
@@ -72,7 +88,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ token, user, loading, login, register, verifyOtp, resendOtp, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
