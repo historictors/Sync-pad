@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const Document = require('../models/Document');
 const User = require('../models/User');
+const Version = require('../models/Version');
 const { getRole } = require('../middleware/auth');
 
 async function emitPresence(io, room, excludeSocketId = null) {
@@ -73,6 +74,9 @@ function registerDocumentSocket(io) {
           socket.currentRoom = null;
           socket.currentDocId = null;
           socket.role = null;
+          if (socket.user?.userId) {
+            io.to(prevRoom).emit('cursor-remove', socket.user.userId);
+          }
           await emitPresence(io, prevRoom);
         }
 
@@ -116,6 +120,22 @@ function registerDocumentSocket(io) {
       });
     });
 
+    socket.on('cursor-change', (range) => {
+      if (!socket.currentRoom || !socket.user) return;
+      let index = null;
+      let length = null;
+      if (range && typeof range.index === 'number' && typeof range.length === 'number') {
+        index = range.index;
+        length = range.length;
+      }
+      socket.to(socket.currentRoom).emit('cursor-update', {
+        userId: socket.user.userId,
+        name: socket.user.name,
+        index,
+        length,
+      });
+    });
+
     socket.on('save-document', async (content) => {
       try {
         if (!socket.currentDocId) return;
@@ -124,6 +144,21 @@ function registerDocumentSocket(io) {
           content,
           lastEditedBy: socket.user.userId,
         });
+
+        const latestVersion = await Version.findOne({ document: socket.currentDocId })
+          .sort({ createdAt: -1 })
+          .select('createdAt');
+
+        if (
+          !latestVersion ||
+          Date.now() - new Date(latestVersion.createdAt).getTime() > 5 * 60 * 1000
+        ) {
+          await Version.create({
+            document: socket.currentDocId,
+            content,
+            savedBy: socket.user.userId,
+          });
+        }
       } catch (_err) {
         // Ignore save errors on socket to avoid crashing process
       }
@@ -152,6 +187,9 @@ function registerDocumentSocket(io) {
       socket.currentRoom = null;
       socket.currentDocId = null;
       socket.role = null;
+      if (socket.user?.userId) {
+        io.to(room).emit('cursor-remove', socket.user.userId);
+      }
       await emitPresence(io, room);
     });
 
@@ -161,6 +199,9 @@ function registerDocumentSocket(io) {
       socket.currentRoom = null;
       socket.currentDocId = null;
       socket.role = null;
+      if (socket.user?.userId) {
+        socket.to(room).emit('cursor-remove', socket.user.userId);
+      }
       await emitPresence(io, room, socket.id);
     });
   });

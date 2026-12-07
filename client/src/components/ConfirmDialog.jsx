@@ -10,14 +10,17 @@ export default function ConfirmDialog({
   message = 'Delete this document? This removes it for everyone and cannot be undone.',
   itemName,
   confirmLabel = 'DELETE',
+  icon = Trash2,
+  iconBg = 'bg-danger',
+  confirmVariant = 'danger',
 }) {
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
-      icon={Trash2}
-      iconBg="bg-danger"
+      icon={icon}
+      iconBg={iconBg}
       maxWidth="max-w-md"
     >
       <div className="flex flex-col gap-3">
@@ -34,7 +37,7 @@ export default function ConfirmDialog({
         <Button variant="secondary" onClick={onClose}>
           CANCEL
         </Button>
-        <Button variant="danger" onClick={onConfirm}>
+        <Button variant={confirmVariant} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </footer>

@@ -14,6 +14,11 @@ const {
   disableShareLink,
   joinByLink,
 } = require('../controllers/documentController');
+const {
+  getVersions,
+  createVersion,
+  restoreVersion,
+} = require('../controllers/versionController');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
@@ -33,5 +38,8 @@ router.delete('/:id/invites/:inviteId', cancelInvite);
 router.get('/:id/links', getShareLinks);
 router.post('/:id/links/:role', enableShareLink);
 router.delete('/:id/links/:role', disableShareLink);
+router.get('/:id/versions', getVersions);
+router.post('/:id/versions', createVersion);
+router.post('/:id/versions/:versionId/restore', restoreVersion);
 
 module.exports = router;

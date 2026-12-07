@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Eye, Printer, Share2 } from 'lucide-react';
+import { ArrowLeft, Eye, History, Printer, Share2 } from 'lucide-react';
 import Quill from 'quill';
+import QuillCursors from 'quill-cursors';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import AvatarStack from '../components/AvatarStack';
 import Button from '../components/Button';
 import ConnectionStatus from '../components/ConnectionStatus';
+import HistoryDrawer from '../components/HistoryDrawer';
 import Loader from '../components/Loader';
 import NotificationBell from '../components/NotificationBell';
 import RoleBadge from '../components/RoleBadge';
@@ -34,6 +36,28 @@ function formatTypingText(typingUsers) {
   return `${typingUsers[0].name} and ${extraCount} ${extraCount === 1 ? 'other' : 'others'} are typing...`;
 }
 
+// Matches Avatar.jsx PALETTE hex colors
+const AVATAR_HEX_PALETTE = [
+  '#FFDE59', // primary
+  '#FF90E8', // accent
+  '#4D96FF', // secondary
+  '#6BCB77', // success
+  '#C9B6FF', // viewer
+  '#FFA94D', // warning
+];
+
+function pickUserColor(seed = '') {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_HEX_PALETTE[hash % AVATAR_HEX_PALETTE.length];
+}
+
+if (!Quill.imports['modules/cursors']) {
+  Quill.register('modules/cursors', QuillCursors);
+}
+
 const TOOLBAR_OPTIONS = [
   [{ header: [1, 2, 3, false] }],
   ['bold', 'italic', 'underline', 'strike'],
@@ -56,6 +80,7 @@ export default function Editor() {
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [saveStatus, setSaveStatus] = useState('saved');
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [stats, setStats] = useState({ wordCount: 0, charCount: 0, readingMinutes: 1 });
   const [lastEditedBy, setLastEditedBy] = useState(null);
   const [lastEditedAt, setLastEditedAt] = useState(null);
@@ -77,6 +102,11 @@ export default function Editor() {
   const titleTimerRef = useRef(null);
   const typingTimersRef = useRef(new Map());
   const lastTypingEmitRef = useRef(0);
+  const remoteCursorsRef = useRef(new Map());
+  const lastCursorEmitRef = useRef(0);
+  const cursorThrottleTimerRef = useRef(null);
+  const cursorReadTimerRef = useRef(null);
+  const pendingCursorPayloadRef = useRef(null);
 
   // Fetch document metadata (owner + collaborators) for ShareModal
   useEffect(() => {
@@ -160,12 +190,30 @@ export default function Editor() {
 
     const handleReceiveChanges = (delta) => {
       quillRef.current?.updateContents(delta, 'api');
+      quillRef.current?.getModule('cursors')?.update?.();
     };
 
     const handleTitleUpdated = (nextTitle) => {
       setTitle(nextTitle);
       lastSavedTitleRef.current = nextTitle;
       setDocMeta((prev) => (prev ? { ...prev, title: nextTitle } : prev));
+    };
+
+    const handleDocumentRestored = (content) => {
+      const nextContent = content || { ops: [] };
+      initialContentRef.current = nextContent;
+      hasUnsavedChangesRef.current = false;
+      setSaveStatus('saved');
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (quillRef.current) {
+        quillRef.current.setContents(nextContent, 'silent');
+        quillRef.current.getModule('cursors')?.update?.();
+        setStats(computeDocumentStats(quillRef.current.getText()));
+      }
+      toast.info('Document restored to an earlier version');
     };
 
     const handlePresence = (users) => {
@@ -179,6 +227,40 @@ export default function Editor() {
         }
       }
       setTypingUsers((prev) => prev.filter((u) => onlineIds.has(u.userId)));
+
+      const cursors = quillRef.current?.getModule('cursors');
+      for (const uid of Array.from(remoteCursorsRef.current.keys())) {
+        if (!onlineIds.has(uid)) {
+          remoteCursorsRef.current.delete(uid);
+          cursors?.removeCursor(uid);
+        }
+      }
+    };
+
+    // Known demo limitation: cursor positions are plain indexes, so during simultaneous edits a remote cursor can be off by a character until the next move.
+    const handleCursorUpdate = (payload) => {
+      const { userId, name, index, length } = payload || {};
+      if (!userId || userId === userIdRef.current) return;
+
+      const range =
+        typeof index === 'number' && typeof length === 'number' ? { index, length } : null;
+      const color = pickUserColor(String(userId || name));
+      remoteCursorsRef.current.set(userId, { name: name || 'Collaborator', color, range });
+
+      const cursors = quillRef.current?.getModule('cursors');
+      if (cursors) {
+        const existing = cursors.cursors().find((c) => c.id === userId);
+        if (!existing) {
+          cursors.createCursor(userId, name || 'Collaborator', color);
+        }
+        cursors.moveCursor(userId, range);
+      }
+    };
+
+    const handleCursorRemove = (userId) => {
+      if (!userId) return;
+      remoteCursorsRef.current.delete(userId);
+      quillRef.current?.getModule('cursors')?.removeCursor(userId);
     };
 
     const handleUserTyping = (payload) => {
@@ -209,6 +291,9 @@ export default function Editor() {
     socket.on('title-updated', handleTitleUpdated);
     socket.on('presence', handlePresence);
     socket.on('user-typing', handleUserTyping);
+    socket.on('document-restored', handleDocumentRestored);
+    socket.on('cursor-update', handleCursorUpdate);
+    socket.on('cursor-remove', handleCursorRemove);
 
     if (socket.connected) {
       joinRoom();
@@ -230,6 +315,16 @@ export default function Editor() {
       typingTimersRef.current.clear();
       setTypingUsers([]);
       lastTypingEmitRef.current = 0;
+      if (cursorReadTimerRef.current) {
+        clearTimeout(cursorReadTimerRef.current);
+        cursorReadTimerRef.current = null;
+      }
+      if (cursorThrottleTimerRef.current) {
+        clearTimeout(cursorThrottleTimerRef.current);
+        cursorThrottleTimerRef.current = null;
+      }
+      lastCursorEmitRef.current = 0;
+      remoteCursorsRef.current.clear();
       if (
         hasUnsavedChangesRef.current &&
         quillRef.current &&
@@ -244,6 +339,9 @@ export default function Editor() {
       socket.off('title-updated', handleTitleUpdated);
       socket.off('presence', handlePresence);
       socket.off('user-typing', handleUserTyping);
+      socket.off('document-restored', handleDocumentRestored);
+      socket.off('cursor-update', handleCursorUpdate);
+      socket.off('cursor-remove', handleCursorRemove);
       socketRef.current = null;
     };
   }, [id, navigate, socket]);
@@ -263,6 +361,9 @@ export default function Editor() {
       placeholder: 'Start writing your collaborative document...',
       modules: {
         toolbar: TOOLBAR_OPTIONS,
+        cursors: {
+          transformOnTextChange: true,
+        },
       },
     });
 
@@ -274,20 +375,71 @@ export default function Editor() {
       quill.enable();
     }
 
+    const cursorsModule = quill.getModule('cursors');
+    if (cursorsModule) {
+      for (const [uid, info] of remoteCursorsRef.current.entries()) {
+        cursorsModule.createCursor(uid, info.name, info.color);
+        cursorsModule.moveCursor(uid, info.range);
+      }
+    }
+
+    // Known demo limitation: cursor positions are plain indexes, so during simultaneous edits a remote cursor can be off by a character until the next move.
+    const emitCursorChange = (range) => {
+      if (!socketRef.current) return;
+      const payload = range ? { index: range.index, length: range.length } : null;
+      const now = Date.now();
+      const elapsed = now - lastCursorEmitRef.current;
+
+      if (elapsed >= 100) {
+        if (cursorThrottleTimerRef.current) {
+          clearTimeout(cursorThrottleTimerRef.current);
+          cursorThrottleTimerRef.current = null;
+        }
+        lastCursorEmitRef.current = now;
+        socketRef.current.emit('cursor-change', payload);
+        return;
+      }
+
+      pendingCursorPayloadRef.current = payload;
+      if (!cursorThrottleTimerRef.current) {
+        cursorThrottleTimerRef.current = setTimeout(() => {
+          cursorThrottleTimerRef.current = null;
+          lastCursorEmitRef.current = Date.now();
+          socketRef.current?.emit('cursor-change', pendingCursorPayloadRef.current);
+        }, 100 - elapsed);
+      }
+    };
+
+    const handleSelectionChange = (range, _oldRange, source) => {
+      if (source !== 'user') return;
+      emitCursorChange(range);
+    };
+
     const handleTextChange = (delta, _oldDelta, source) => {
       setStats(computeDocumentStats(quill.getText()));
       if (source !== 'user') return;
       if (roleRef.current === 'viewer') return;
+
+      socketRef.current?.emit('send-changes', delta);
+      hasUnsavedChangesRef.current = true;
+      setSaveStatus('saving');
+
+      // Defer reading selection until after Quill finishes processing DOM mutations and send-changes is queued
+      if (cursorReadTimerRef.current) {
+        clearTimeout(cursorReadTimerRef.current);
+      }
+      cursorReadTimerRef.current = setTimeout(() => {
+        cursorReadTimerRef.current = null;
+        if (quillRef.current === quill) {
+          emitCursorChange(quill.getSelection());
+        }
+      }, 0);
 
       const now = Date.now();
       if (now - lastTypingEmitRef.current >= 1000) {
         lastTypingEmitRef.current = now;
         socketRef.current?.emit('typing');
       }
-
-      socketRef.current?.emit('send-changes', delta);
-      hasUnsavedChangesRef.current = true;
-      setSaveStatus('saving');
 
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
@@ -303,15 +455,26 @@ export default function Editor() {
       }, 1500);
     };
 
+    quill.on('selection-change', handleSelectionChange);
     quill.on('text-change', handleTextChange);
     quillRef.current = quill;
 
     return () => {
+      quill.off('selection-change', handleSelectionChange);
       quill.off('text-change', handleTextChange);
+      if (cursorReadTimerRef.current) {
+        clearTimeout(cursorReadTimerRef.current);
+        cursorReadTimerRef.current = null;
+      }
+      if (cursorThrottleTimerRef.current) {
+        clearTimeout(cursorThrottleTimerRef.current);
+        cursorThrottleTimerRef.current = null;
+      }
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
       }
+      cursorsModule?.destroy?.();
       quillRef.current = null;
       host.innerHTML = '';
     };
@@ -502,6 +665,13 @@ export default function Editor() {
               <span>PRINT / PDF</span>
             </Button>
 
+            {!isViewer && (
+              <Button variant="secondary" onClick={() => setIsHistoryOpen(true)}>
+                <History size={18} aria-hidden="true" />
+                <span>HISTORY</span>
+              </Button>
+            )}
+
             {isOwner && (
               <Button variant="blue" onClick={() => setIsShareOpen(true)}>
                 <Share2 size={18} aria-hidden="true" />
@@ -555,6 +725,15 @@ export default function Editor() {
           onAddCollaborator={handleAddCollaborator}
           onUpdateRole={handleUpdateRole}
           onRemoveCollaborator={handleRemoveCollaborator}
+        />
+      )}
+
+      {/* Version History Side Panel (Owner and Editor only) */}
+      {!isViewer && (
+        <HistoryDrawer
+          isOpen={isHistoryOpen}
+          onClose={() => setIsHistoryOpen(false)}
+          documentId={id}
         />
       )}
     </div>

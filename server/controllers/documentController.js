@@ -3,6 +3,7 @@ const Document = require('../models/Document');
 const Invite = require('../models/Invite');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
+const Version = require('../models/Version');
 const { getRole } = require('../middleware/auth');
 const { sendMail } = require('../config/mailer');
 const { createNotification } = require('./notificationController');
@@ -231,6 +232,7 @@ async function deleteDocument(req, res, next) {
 
     await Invite.deleteMany({ document: doc._id });
     await Notification.deleteMany({ document: doc._id });
+    await Version.deleteMany({ document: doc._id });
     await doc.deleteOne();
 
     res.status(200).json({

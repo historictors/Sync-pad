@@ -378,6 +378,32 @@
   font-size: 14px;
 }
 
+/* Neo-Brutalism Remote Cursors (quill-cursors) */
+.syncpad-quill-wrapper .ql-cursor:not(.hidden) .ql-cursor-flag {
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: #000000 !important;
+  border: 2px solid #000000;
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 #000000;
+  padding: 1px 6px;
+  font-family: var(--font-label);
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.syncpad-quill-wrapper .ql-cursor .ql-cursor-flag .ql-cursor-name {
+  margin: 0;
+  color: #000000;
+}
+
+.syncpad-quill-wrapper .ql-cursor .ql-cursor-caret {
+  width: 3px;
+}
+
 .print-doc-title {
   display: none;
 }
@@ -406,6 +432,7 @@
   [data-sonner-toaster],
   .ql-toolbar,
   .ql-tooltip,
+  .ql-cursors,
   button,
   .no-print {
     display: none !important;
