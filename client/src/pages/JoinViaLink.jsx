@@ -1,26 +1,47 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, FileEdit, Link2Off, RefreshCw } from 'lucide-react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import api from '../services/api';
 
 export default function JoinViaLink() {
   const { token } = useParams();
-  const [searchParams] = useSearchParams();
-  const forceLoading = searchParams.get('state') === 'loading';
+  const navigate = useNavigate();
 
   const [status, setStatus] = useState('loading'); // 'loading' | 'error'
+  const [errorMessage, setErrorMessage] = useState(
+    'Ask the document owner to turn on link sharing or send a new invite.'
+  );
 
   useEffect(() => {
-    if (forceLoading) {
+    let active = true;
+
+    async function joinDocument() {
+      if (!token) {
+        if (active) setStatus('error');
+        return;
+      }
+
       setStatus('loading');
-      return undefined;
+      try {
+        const res = await api.post(`/documents/join/${token}`);
+        if (!active) return;
+        const { documentId } = res.data.data;
+        navigate(`/doc/${documentId}`, { replace: true });
+      } catch (err) {
+        if (!active) return;
+        setErrorMessage(
+          err.response?.data?.message ||
+            'Ask the document owner to turn on link sharing or send a new invite.'
+        );
+        setStatus('error');
+      }
     }
 
-    const timer = setTimeout(() => {
-      setStatus('error');
-    }, 900);
-
-    return () => clearTimeout(timer);
-  }, [token, forceLoading]);
+    joinDocument();
+    return () => {
+      active = false;
+    };
+  }, [token, navigate]);
 
   return (
     <div className="bg-light-background text-light-on-background font-body min-h-screen flex flex-col justify-center items-center p-6 gap-8">
@@ -50,9 +71,7 @@ export default function JoinViaLink() {
           <h1 className="font-headline text-headline-md uppercase">
             LINK INVALID OR TURNED OFF
           </h1>
-          <p className="font-body text-body-md text-light-on-surface-alt">
-            Ask the document owner to turn on link sharing or send a new invite.
-          </p>
+          <p className="font-body text-body-md text-light-on-surface-alt">{errorMessage}</p>
           <Link
             to="/"
             className="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg uppercase px-5 py-3 rounded border-[3px] border-border shadow-[4px_4px_0_#000] transition-transform duration-100 ease-out hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_#000]"

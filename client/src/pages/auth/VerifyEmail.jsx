@@ -118,9 +118,8 @@ export default function VerifyEmail() {
     setSubmitting(true);
     try {
       verifiedNowRef.current = true;
-      await verifyOtp({ email, otp: code });
       const targetPath = sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY) || '/';
-      sessionStorage.removeItem(REDIRECT_AFTER_LOGIN_KEY);
+      await verifyOtp({ email, otp: code });
       toast.success('Email verified! Welcome to SYNCPAD.');
       navigate(targetPath, { replace: true });
     } catch (err) {

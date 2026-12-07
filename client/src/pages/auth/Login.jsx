@@ -31,10 +31,11 @@ export default function Login() {
     setError('');
     setSubmitting(true);
     try {
+      const target =
+        sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY) || location.state?.from?.pathname || '/';
       await login({ email: trimmedEmail, password });
-      sessionStorage.removeItem(REDIRECT_AFTER_LOGIN_KEY);
       toast.success('Welcome back to SYNCPAD!');
-      navigate(redirectTo, { replace: true });
+      navigate(target, { replace: true });
     } catch (err) {
       if (err.response?.status === 403 && err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
         sessionStorage.setItem(VERIFY_EMAIL_KEY, trimmedEmail);

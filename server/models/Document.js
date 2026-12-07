@@ -16,6 +16,20 @@ const collaboratorSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const shareLinkSchema = new mongoose.Schema(
+  {
+    token: {
+      type: String,
+      default: null,
+    },
+    enabled: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { _id: false }
+);
+
 const documentSchema = new mongoose.Schema(
   {
     title: {
@@ -36,6 +50,16 @@ const documentSchema = new mongoose.Schema(
     collaborators: {
       type: [collaboratorSchema],
       default: [],
+    },
+    shareLinks: {
+      viewer: {
+        type: shareLinkSchema,
+        default: () => ({ token: null, enabled: false }),
+      },
+      editor: {
+        type: shareLinkSchema,
+        default: () => ({ token: null, enabled: false }),
+      },
     },
   },
   {

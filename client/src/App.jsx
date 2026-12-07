@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import Loader from './components/Loader';
@@ -14,6 +15,12 @@ import VerifyEmail from './pages/auth/VerifyEmail';
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
+
+  useEffect(() => {
+    if (user && sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY)) {
+      sessionStorage.removeItem(REDIRECT_AFTER_LOGIN_KEY);
+    }
+  }, [user, location.pathname]);
 
   if (loading) {
     return (
@@ -36,6 +43,7 @@ function ProtectedRoute({ children }) {
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -46,7 +54,9 @@ function PublicOnlyRoute({ children }) {
   }
 
   if (user) {
-    return <Navigate to="/" replace />;
+    const target =
+      sessionStorage.getItem(REDIRECT_AFTER_LOGIN_KEY) || location.state?.from?.pathname || '/';
+    return <Navigate to={target} replace />;
   }
 
   return children;
@@ -74,8 +84,22 @@ export default function App() {
             }
           />
           <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/join" element={<JoinViaLink />} />
-          <Route path="/join/:token" element={<JoinViaLink />} />
+          <Route
+            path="/join"
+            element={
+              <ProtectedRoute>
+                <JoinViaLink />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/join/:token"
+            element={
+              <ProtectedRoute>
+                <JoinViaLink />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/email-templates" element={<EmailTemplates />} />
           <Route
             path="/"

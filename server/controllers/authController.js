@@ -1,6 +1,8 @@
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const Document = require('../models/Document');
+const Invite = require('../models/Invite');
 const User = require('../models/User');
 const { sendMail } = require('../config/mailer');
 
@@ -161,7 +163,28 @@ async function verifyOtp(req, res, next) {
     user.otpSentAt = undefined;
     await user.save();
 
-    // TODO: Convert any pending invites for user.email into document collaborators when invites are implemented.
+    const pendingInvites = await Invite.find({ email: user.email });
+    for (const invite of pendingInvites) {
+      const doc = await Document.findById(invite.document);
+      if (!doc || doc.owner.toString() === user._id.toString()) continue;
+      const existing = doc.collaborators.find(
+        (c) => c.user.toString() === user._id.toString()
+      );
+      if (existing) {
+        if (existing.role === 'viewer' && invite.role === 'editor') {
+          existing.role = 'editor';
+          await doc.save();
+        }
+      } else {
+        doc.collaborators.push({ user: user._id, role: invite.role });
+        await doc.save();
+      }
+    }
+    if (pendingInvites.length > 0) {
+      await Invite.deleteMany({ email: user.email });
+    }
+
+    // TODO: Create notifications for document owners when pending invites are converted.
 
     const token = signToken(user._id);
 
